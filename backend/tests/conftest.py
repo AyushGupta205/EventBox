@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.database import create_db_engine, create_session_factory, Base
 from app.main import create_app
+from app.models.user import User
+from app.services.security import BcryptPasswordHasher
 
 
 @pytest.fixture()
@@ -54,3 +56,55 @@ def db_session(session_factory):
         yield session
     finally:
         session.close()
+
+
+@pytest.fixture()
+def admin_user(db_session) -> User:
+    """Create and return a persisted admin user."""
+    hasher = BcryptPasswordHasher()
+    admin = User(
+        name="Platform Admin",
+        email="admin@example.com",
+        password_hash=hasher.hash("AdminPass123!"),
+        role="admin",
+    )
+    db_session.add(admin)
+    db_session.commit()
+    db_session.refresh(admin)
+    return admin
+
+
+@pytest.fixture()
+def regular_user(db_session) -> User:
+    """Create and return a persisted standard attendee user."""
+    hasher = BcryptPasswordHasher()
+    user = User(
+        name="Regular Attendee",
+        email="user@example.com",
+        password_hash=hasher.hash("UserPass123!"),
+        role="user",
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    return user
+
+
+@pytest.fixture()
+def admin_headers(client: TestClient, admin_user: User) -> dict[str, str]:
+    res = client.post(
+        "/api/auth/login",
+        json={"email": admin_user.email, "password": "AdminPass123!"},
+    )
+    token = res.json()["accessToken"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def user_headers(client: TestClient, regular_user: User) -> dict[str, str]:
+    res = client.post(
+        "/api/auth/login",
+        json={"email": regular_user.email, "password": "UserPass123!"},
+    )
+    token = res.json()["accessToken"]
+    return {"Authorization": f"Bearer {token}"}
