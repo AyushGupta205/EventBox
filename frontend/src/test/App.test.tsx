@@ -1,0 +1,159 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { AuthScreen } from "../components/AuthScreen";
+import { BookingModal } from "../components/BookingModal";
+import { EventCard } from "../components/EventCard";
+import { MyBookingsView } from "../components/MyBookingsView";
+import type { BookingItem, EventItem } from "../types";
+
+const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+const pastDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+const sampleEvent: EventItem = {
+  id: 1,
+  eventCode: "CONC-101",
+  name: "Indie Echoes Live",
+  venue: "Skyline Hall",
+  category: "concert",
+  dateTime: futureDate,
+  ticketPrice: 45,
+  seatsAvailable: 20,
+  createdAt: futureDate,
+  updatedAt: futureDate,
+};
+
+describe("EventBox UI Components", () => {
+  it("toggles between Sign In and Register on AuthScreen", () => {
+    render(<AuthScreen onLogin={vi.fn()} onRegister={vi.fn()} />);
+
+    expect(screen.getByText("Welcome back")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    expect(screen.getByText("Create your account")).toBeInTheDocument();
+    expect(screen.getByLabelText("Full Name")).toBeInTheDocument();
+  });
+
+  it("disables Book button when event is sold out or already started", () => {
+    const soldOutEvent: EventItem = { ...sampleEvent, seatsAvailable: 0 };
+    const startedEvent: EventItem = { ...sampleEvent, dateTime: pastDate, seatsAvailable: 10 };
+
+    const { rerender } = render(
+      <EventCard
+        event={soldOutEvent}
+        isAdmin={false}
+        onBook={vi.fn()}
+        onEdit={vi.fn()}
+        onAddSeats={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("button", { name: /sold out/i })).toBeDisabled();
+
+    rerender(
+      <EventCard
+        event={startedEvent}
+        isAdmin={false}
+        onBook={vi.fn()}
+        onEdit={vi.fn()}
+        onAddSeats={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("button", { name: /event started/i })).toBeDisabled();
+  });
+
+  it("shows admin controls only when isAdmin is true", () => {
+    const { rerender } = render(
+      <EventCard
+        event={sampleEvent}
+        isAdmin={false}
+        onBook={vi.fn()}
+        onEdit={vi.fn()}
+        onAddSeats={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole("button", { name: /add seats/i })).not.toBeInTheDocument();
+
+    rerender(
+      <EventCard
+        event={sampleEvent}
+        isAdmin={true}
+        onBook={vi.fn()}
+        onEdit={vi.fn()}
+        onAddSeats={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("button", { name: /add seats/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /edit/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /delete/i })).toBeInTheDocument();
+  });
+
+  it("calculates total price live in BookingModal and submits ticket count", async () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    render(<BookingModal event={sampleEvent} onClose={vi.fn()} onConfirm={onConfirm} />);
+
+    expect(screen.getByText("$45.00")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /increase tickets/i }));
+    expect(screen.getByText("$90.00")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /confirm booking/i }));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(1, 2));
+  });
+
+  it("shows Cancel button only for confirmed upcoming bookings", async () => {
+    const bookings: BookingItem[] = [
+      {
+        id: 10,
+        userId: 2,
+        eventId: 1,
+        tickets: 2,
+        totalPrice: 90,
+        bookedAt: futureDate,
+        status: "confirmed",
+        event: {
+          id: 1,
+          eventCode: "CONC-101",
+          name: "Upcoming Show",
+          venue: "Skyline Hall",
+          category: "concert",
+          dateTime: futureDate,
+          ticketPrice: 45,
+        },
+      },
+      {
+        id: 11,
+        userId: 2,
+        eventId: 2,
+        tickets: 1,
+        totalPrice: 30,
+        bookedAt: pastDate,
+        status: "cancelled",
+        event: {
+          id: 2,
+          eventCode: "COMD-202",
+          name: "Cancelled Show",
+          venue: "Comedy Club",
+          category: "comedy",
+          dateTime: futureDate,
+          ticketPrice: 30,
+        },
+      },
+    ];
+
+    const onCancel = vi.fn().mockResolvedValue(undefined);
+    render(
+      <MyBookingsView
+        bookings={bookings}
+        loading={false}
+        onCancelBooking={onCancel}
+        onBrowseEvents={vi.fn()}
+      />
+    );
+
+    const cancelButtons = screen.getAllByRole("button", { name: /cancel booking/i });
+    expect(cancelButtons).toHaveLength(1);
+    fireEvent.click(cancelButtons[0]);
+    await waitFor(() => expect(onCancel).toHaveBeenCalledWith(10));
+  });
+});
