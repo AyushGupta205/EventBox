@@ -12,6 +12,7 @@ from app.api.events import router as events_router
 from app.config import Settings
 from app.database import Base, create_db_engine, create_session_factory
 from app.exceptions import DomainError
+from app.seed import seed_initial_data
 import app.models  # noqa: F401  Ensure ORM models are registered before metadata.create_all
 
 
@@ -31,6 +32,13 @@ def create_app(
             app_instance.state.session_factory = create_session_factory(engine)
         else:
             app_instance.state.session_factory = session_factory
+
+        if resolved_settings.seed_demo_data:
+            seed_db = app_instance.state.session_factory()
+            try:
+                seed_initial_data(seed_db)
+            finally:
+                seed_db.close()
 
         yield
 
