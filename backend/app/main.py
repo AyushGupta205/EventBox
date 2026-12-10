@@ -20,17 +20,18 @@ def create_app(
     """Construct and configure a FastAPI application instance."""
     resolved_settings = settings or Settings()
 
-    if session_factory is None:
-        engine = create_db_engine(resolved_settings.database_url)
-        Base.metadata.create_all(bind=engine)
-        resolved_factory = create_session_factory(engine)
-    else:
-        engine = None
-        resolved_factory = session_factory
-
     @asynccontextmanager
-    async def lifespan(_app: FastAPI):
+    async def lifespan(app_instance: FastAPI):
+        engine = None
+        if session_factory is None:
+            engine = create_db_engine(resolved_settings.database_url)
+            Base.metadata.create_all(bind=engine)
+            app_instance.state.session_factory = create_session_factory(engine)
+        else:
+            app_instance.state.session_factory = session_factory
+
         yield
+
         if engine is not None:
             engine.dispose()
 
@@ -40,7 +41,8 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.settings = resolved_settings
-    app.state.session_factory = resolved_factory
+    if session_factory is not None:
+        app.state.session_factory = session_factory
 
     app.add_middleware(
         CORSMiddleware,
