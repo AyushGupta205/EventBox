@@ -136,7 +136,7 @@ See [TEST_REPORT.md](./TEST_REPORT.md) for the complete test execution breakdown
 
 ## Screenshots
 
-### Authentication (Sign In / Register & Quick Demo Credentials)
+### Authentication (Sign In / Register)
 ![Auth Screen](docs/screenshots/01-auth-screen.png)
 
 ### Upcoming Events Dashboard & Multi-Criteria Search

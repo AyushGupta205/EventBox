@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { ArrowRight, CalendarCheck2, ShieldCheck, Sparkles, Ticket } from "lucide-react";
+import { ArrowRight, CalendarCheck2, Sparkles, Ticket } from "lucide-react";
 
 interface AuthScreenProps {
   onLogin: (email: string, password: string) => Promise<void>;
@@ -29,13 +29,6 @@ export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const fillDemo = (demoEmail: string, demoPassword: string) => {
-    setMode("login");
-    setError(null);
-    setEmail(demoEmail);
-    setPassword(demoPassword);
   };
 
   return (
@@ -195,33 +188,6 @@ export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
-
-            <div className="mt-6 border-t border-slate-100 pt-5">
-              <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Quick Demo Credentials
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => fillDemo("alex@example.com", "User123!")}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs transition hover:border-indigo-300 hover:bg-indigo-50/60"
-                >
-                  <span className="block font-semibold text-slate-800">Attendee Demo</span>
-                  <span className="block truncate text-slate-500">alex@example.com</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo("admin@example.com", "Admin123!")}
-                  className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-left text-xs transition hover:border-amber-300 hover:bg-amber-50"
-                >
-                  <span className="flex items-center gap-1 font-semibold text-amber-900">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Admin Demo
-                  </span>
-                  <span className="block truncate text-amber-700">admin@example.com</span>
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       </div>

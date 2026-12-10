@@ -29,6 +29,7 @@ describe("EventBox UI Components", () => {
     render(<AuthScreen onLogin={vi.fn()} onRegister={vi.fn()} />);
 
     expect(screen.getByText("Welcome back")).toBeInTheDocument();
+    expect(screen.queryByText(/quick demo credentials/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Register" }));
     expect(screen.getByText("Create your account")).toBeInTheDocument();
     expect(screen.getByLabelText("Full Name")).toBeInTheDocument();
