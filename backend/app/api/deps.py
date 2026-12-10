@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.exceptions import ForbiddenError, UnauthorizedError
 from app.models.user import User
+from app.repositories.event_repository import EventRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
+from app.services.event_service import EventService
 from app.services.security import BcryptPasswordHasher, JwtTokenService
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -45,6 +47,10 @@ def get_auth_service(
         password_hasher=BcryptPasswordHasher(),
         token_service=token_service,
     )
+
+
+def get_event_service(db: Session = Depends(get_db)) -> EventService:
+    return EventService(event_repo=EventRepository(db))
 
 
 def get_current_user(

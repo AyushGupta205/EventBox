@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
 
 from app.api.auth import router as auth_router
+from app.api.events import router as events_router
 from app.config import Settings
 from app.database import Base, create_db_engine, create_session_factory
 from app.exceptions import DomainError
@@ -61,6 +62,7 @@ def create_app(
         return {"status": "ok"}
 
     app.include_router(auth_router)
+    app.include_router(events_router)
     return app
 
 
