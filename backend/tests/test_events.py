@@ -262,3 +262,49 @@ def test_admin_add_seats_validates_positive_integer(
         headers=admin_headers,
     )
     assert bad_float.status_code in (400, 422)
+
+
+def test_search_excludes_past_events_and_supports_combined_filters(
+    client: TestClient, admin_headers: dict, user_headers: dict
+):
+    client.post(
+        "/api/events",
+        json=sample_event_payload(
+            eventCode="PAST-SEARCH",
+            name="Jazz Past Session",
+            category="concert",
+            dateTime=past_iso(2),
+            ticketPrice=40.0,
+        ),
+        headers=admin_headers,
+    )
+    client.post(
+        "/api/events",
+        json=sample_event_payload(
+            eventCode="FUT-CHEAP-JAZZ",
+            name="Jazz Twilight Session",
+            venue="Harbor Stage",
+            category="concert",
+            dateTime=future_iso(12),
+            ticketPrice=40.0,
+        ),
+        headers=admin_headers,
+    )
+    client.post(
+        "/api/events",
+        json=sample_event_payload(
+            eventCode="FUT-EXP-JAZZ",
+            name="Jazz Gala VIP",
+            venue="Harbor Stage",
+            category="concert",
+            dateTime=future_iso(14),
+            ticketPrice=250.0,
+        ),
+        headers=admin_headers,
+    )
+
+    results = client.get(
+        "/api/events/search?name=jazz&category=concert&maxPrice=100",
+        headers=user_headers,
+    ).json()
+    assert [e["eventCode"] for e in results] == ["FUT-CHEAP-JAZZ"]

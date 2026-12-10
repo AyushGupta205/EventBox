@@ -111,7 +111,7 @@ npm test
 npm run build
 ```
 
-See [TEST_REPORT.md](./TEST_REPORT.md) for the complete test execution breakdown (`34/34` passing).
+See [TEST_REPORT.md](./TEST_REPORT.md) for the complete test execution breakdown (`37/37` passing).
 
 ---
 

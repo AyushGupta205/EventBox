@@ -1,8 +1,10 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { AdminEventModal } from "../components/AdminEventModal";
 import { AuthScreen } from "../components/AuthScreen";
 import { BookingModal } from "../components/BookingModal";
 import { EventCard } from "../components/EventCard";
+import { EventFilters } from "../components/EventFilters";
 import { MyBookingsView } from "../components/MyBookingsView";
 import type { BookingItem, EventItem } from "../types";
 
@@ -155,5 +157,41 @@ describe("EventBox UI Components", () => {
     expect(cancelButtons).toHaveLength(1);
     fireEvent.click(cancelButtons[0]);
     await waitFor(() => expect(onCancel).toHaveBeenCalledWith(10));
+  });
+
+  it("updates and resets filters in EventFilters", () => {
+    const onChange = vi.fn();
+    const onReset = vi.fn();
+    render(
+      <EventFilters
+        filters={{ name: "Jazz", category: "concert" }}
+        onChange={onChange}
+        onReset={onReset}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText("Venue"), { target: { value: "Aurora" } });
+    expect(onChange).toHaveBeenCalledWith({
+      name: "Jazz",
+      category: "concert",
+      venue: "Aurora",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /clear filters/i }));
+    expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
+  it("submits new event and surfaces API errors in AdminEventModal", async () => {
+    const onSave = vi.fn().mockRejectedValueOnce(new Error("Event code 'DUP-1' already exists"));
+    render(<AdminEventModal onClose={vi.fn()} onSave={onSave} />);
+
+    fireEvent.change(screen.getByLabelText("Event Code"), { target: { value: "DUP-1" } });
+    fireEvent.change(screen.getByLabelText("Event Name"), { target: { value: "Tech Expo" } });
+    fireEvent.change(screen.getByLabelText("Venue"), { target: { value: "Hall A" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /create event/i }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Event code 'DUP-1' already exists")
+    );
   });
 });

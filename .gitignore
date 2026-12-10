@@ -28,3 +28,4 @@ frontend/.vite/
 !.env.example
 .DS_Store
 Thumbs.db
+*.bundle

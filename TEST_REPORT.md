@@ -1,8 +1,8 @@
 # Test Report — EventBox (Event Ticket Booking System)
 
 **Generated:** 2026-12-10  
-**Total Tests:** 34 (29 Backend + 5 Frontend)  
-**Result:** All 34 tests passed (`0` failures, `0` skipped)
+**Total Tests:** 37 (30 Backend + 7 Frontend)  
+**Result:** All 37 tests passed (`0` failures, `0` skipped)
 
 ---
 
@@ -11,7 +11,7 @@
 - **Command:** `pytest` (executed from `backend/`)
 - **Runtime:** Python 3.13.1, pytest 8.4.2, SQLAlchemy 2.0.36, FastAPI TestClient (`httpx`)
 - **Database Mode:** Real file-backed SQLite database per test (`tmp_path / "test_events.db"`) — no in-memory database used
-- **Summary:** `29 passed in 38.64s`
+- **Summary:** `30 passed in 39.25s`
 
 ### Test Breakdown
 
@@ -33,6 +33,7 @@
 | `tests/test_events.py` | `test_admin_update_event_allows_same_code_and_rejects_other_existing_code` | PASSED |
 | `tests/test_events.py` | `test_admin_delete_event` | PASSED |
 | `tests/test_events.py` | `test_admin_add_seats_validates_positive_integer` | PASSED |
+| `tests/test_events.py` | `test_search_excludes_past_events_and_supports_combined_filters` | PASSED |
 | `tests/test_bookings.py` | `test_booking_endpoints_require_authentication` | PASSED |
 | `tests/test_bookings.py` | `test_successful_booking_decreases_seats_and_records_total_price_at_booking_time` | PASSED |
 | `tests/test_bookings.py` | `test_booking_rejects_invalid_ticket_counts_without_changing_seats` | PASSED |
@@ -53,7 +54,7 @@
 
 - **Command:** `npm test` (executed from `frontend/`)
 - **Runtime:** Vitest 2.1.9, React Testing Library 16.1.0, jsdom 25.0.1
-- **Summary:** `5 passed in 6.28s` (`src/test/App.test.tsx`)
+- **Summary:** `7 passed in 7.80s` (`src/test/App.test.tsx`)
 
 ### Test Breakdown
 
@@ -64,6 +65,8 @@
 | `EventBox UI Components` | `shows admin controls only when isAdmin is true` | PASSED |
 | `EventBox UI Components` | `calculates total price live in BookingModal and submits ticket count` | PASSED |
 | `EventBox UI Components` | `shows Cancel button only for confirmed upcoming bookings` | PASSED |
+| `EventBox UI Components` | `updates and resets filters in EventFilters` | PASSED |
+| `EventBox UI Components` | `submits new event and surfaces API errors in AdminEventModal` | PASSED |
 
 ---
 
