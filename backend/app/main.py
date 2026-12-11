@@ -12,7 +12,7 @@ from app.api.events import router as events_router
 from app.config import Settings
 from app.database import Base, create_db_engine, create_session_factory
 from app.exceptions import DomainError
-from app.seed import seed_initial_data
+from app.seed import ensure_admin_from_env, seed_initial_data
 import app.models  # noqa: F401  Ensure ORM models are registered before metadata.create_all
 
 
@@ -22,6 +22,7 @@ def create_app(
 ) -> FastAPI:
     """Construct and configure a FastAPI application instance."""
     resolved_settings = settings or Settings()
+    resolved_settings.validate_runtime_security()
 
     @asynccontextmanager
     async def lifespan(app_instance: FastAPI):
@@ -40,6 +41,18 @@ def create_app(
             finally:
                 seed_db.close()
 
+        if resolved_settings.admin_email and resolved_settings.admin_password:
+            admin_db = app_instance.state.session_factory()
+            try:
+                ensure_admin_from_env(
+                    admin_db,
+                    email=resolved_settings.admin_email,
+                    password=resolved_settings.admin_password,
+                    name=resolved_settings.admin_name,
+                )
+            finally:
+                admin_db.close()
+
         yield
 
         if engine is not None:
@@ -54,9 +67,11 @@ def create_app(
     if session_factory is not None:
         app.state.session_factory = session_factory
 
+    cors_origin_regex = (resolved_settings.cors_origin_regex or "").strip() or None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
+        allow_origin_regex=cors_origin_regex,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

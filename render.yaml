@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: eventbox-api
+    runtime: python
+    rootDir: backend
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    disk:
+      name: eventbox-sqlite-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.1"
+      - key: EVENT_APP_ENVIRONMENT
+        value: production
+      - key: EVENT_APP_DATABASE_URL
+        value: sqlite:////var/data/events.db
+      - key: EVENT_APP_JWT_SECRET
+        generateValue: true
+      - key: EVENT_APP_JWT_ALGORITHM
+        value: HS256
+      - key: EVENT_APP_ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "120"
+      - key: EVENT_APP_SEED_DEMO_DATA
+        value: "false"
+      - key: EVENT_APP_CORS_ORIGINS
+        sync: false
+      - key: EVENT_APP_CORS_ORIGIN_REGEX
+        sync: false
+      - key: EVENT_APP_ADMIN_EMAIL
+        sync: false
+      - key: EVENT_APP_ADMIN_PASSWORD
+        sync: false
+      - key: EVENT_APP_ADMIN_NAME
+        value: EventBox Admin

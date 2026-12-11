@@ -13,8 +13,8 @@ def _ensure_sqlite_directory(database_url: str) -> None:
     """Create parent directory for file-backed SQLite databases when needed."""
     prefix = "sqlite:///"
     if database_url.startswith(prefix):
-        raw_path = database_url[len(prefix):]
-        if raw_path and raw_path != ":memory:":
+        raw_path = database_url[len(prefix):].split("?", 1)[0].strip()
+        if raw_path and raw_path != ":memory:" and not raw_path.startswith("file::memory"):
             Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
 
 

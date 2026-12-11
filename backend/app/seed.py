@@ -9,6 +9,38 @@ from app.repositories.user_repository import UserRepository
 from app.services.security import BcryptPasswordHasher
 
 
+def ensure_admin_from_env(
+    db: Session,
+    *,
+    email: str | None,
+    password: str | None,
+    name: str = "EventBox Admin",
+) -> bool:
+    """Idempotently create an initial admin user from env vars without overwriting existing accounts."""
+    clean_email = (email or "").strip().lower()
+    if not clean_email or not password:
+        return False
+
+    user_repo = UserRepository(db)
+    existing = user_repo.get_by_email(clean_email)
+    if existing is not None:
+        if existing.role == "admin":
+            return False
+        raise ValueError(
+            f"Configured EVENT_APP_ADMIN_EMAIL '{clean_email}' already belongs to a "
+            f"non-admin account (role='{existing.role}')."
+        )
+
+    hasher = BcryptPasswordHasher()
+    user_repo.create(
+        name=(name or "").strip() or "EventBox Admin",
+        email=clean_email,
+        password_hash=hasher.hash(password),
+        role="admin",
+    )
+    return True
+
+
 def seed_initial_data(db: Session) -> None:
     """Populate default admin/attendee accounts and sample upcoming events if missing."""
     user_repo = UserRepository(db)
