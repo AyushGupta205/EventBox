@@ -114,22 +114,12 @@ export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
                 Verified
               </span>
             </div>
-            <div className="mt-3.5 flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-neutral-400">
-              <div className="flex items-center gap-4">
-                <span>Real-Time Inventory</span>
-                <span className="h-1 w-1 rounded-full bg-slate-300 dark:bg-neutral-600" />
-                <span>Zero Overselling</span>
-                <span className="h-1 w-1 rounded-full bg-slate-300 dark:bg-neutral-600" />
-                <span>Instant Seat Return</span>
-              </div>
-              <div className="flex items-center gap-0.5 opacity-60">
-                <span className="h-4 w-0.5 rounded-full bg-slate-400 dark:bg-neutral-500" />
-                <span className="h-4 w-1 rounded-full bg-slate-400 dark:bg-neutral-500" />
-                <span className="h-4 w-0.5 rounded-full bg-slate-400 dark:bg-neutral-500" />
-                <span className="h-4 w-1.5 rounded-full bg-slate-400 dark:bg-neutral-500" />
-                <span className="h-4 w-0.5 rounded-full bg-slate-400 dark:bg-neutral-500" />
-                <span className="h-4 w-1 rounded-full bg-slate-400 dark:bg-neutral-500" />
-              </div>
+            <div className="mt-3.5 flex items-center gap-4 text-xs text-slate-500 dark:text-neutral-400">
+              <span>Real-Time Inventory</span>
+              <span className="h-1 w-1 rounded-full bg-slate-300 dark:bg-neutral-600" />
+              <span>Zero Overselling</span>
+              <span className="h-1 w-1 rounded-full bg-slate-300 dark:bg-neutral-600" />
+              <span>Instant Seat Return</span>
             </div>
           </div>
 
