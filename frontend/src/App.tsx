@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, AlertCircle } from "lucide-react";
+import { AlertCircle, CalendarDays, CheckCircle2, LayoutGrid, Table2 } from "lucide-react";
 import { apiClient } from "./api/client";
 import { AddSeatsModal } from "./components/AddSeatsModal";
 import { AdminEventModal } from "./components/AdminEventModal";
+import { AdminEventsTable } from "./components/AdminEventsTable";
 import { AuthScreen } from "./components/AuthScreen";
 import { BookingModal } from "./components/BookingModal";
 import { DeleteEventModal } from "./components/DeleteEventModal";
@@ -47,6 +48,7 @@ export function App() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [addSeatsEvent, setAddSeatsEvent] = useState<EventItem | null>(null);
   const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null);
+  const [adminViewMode, setAdminViewMode] = useState<"cards" | "table">("cards");
 
   const showToast = useCallback((type: "success" | "error", text: string) => {
     setToast({ type, text });
@@ -238,10 +240,10 @@ export function App() {
         <div className="fixed right-5 bottom-5 z-50">
           <div
             role="status"
-            className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg ${
+            className={`animate-toast-in flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg ${
               toast.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/90 dark:text-emerald-200"
-                : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/70 dark:bg-rose-950/90 dark:text-rose-200"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/95 dark:text-emerald-200"
+                : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/70 dark:bg-rose-950/95 dark:text-rose-200"
             }`}
           >
             {toast.type === "success" ? (
@@ -266,7 +268,42 @@ export function App() {
                   Explore live shows, conferences, and sports fixtures. Reserve seats instantly.
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                {user.role === "admin" && (
+                  <div
+                    role="group"
+                    aria-label="Event layout mode"
+                    className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs dark:border-neutral-800 dark:bg-[#1E1E1E]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setAdminViewMode("cards")}
+                      aria-pressed={adminViewMode === "cards"}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        adminViewMode === "cards"
+                          ? "bg-indigo-600 text-white"
+                          : "text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                      }`}
+                    >
+                      <LayoutGrid className="h-3.5 w-3.5" />
+                      Cards
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdminViewMode("table")}
+                      aria-pressed={adminViewMode === "table"}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        adminViewMode === "table"
+                          ? "bg-indigo-600 text-white"
+                          : "text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                      }`}
+                    >
+                      <Table2 className="h-3.5 w-3.5" />
+                      Table
+                    </button>
+                  </div>
+                )}
+
                 <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-right shadow-2xs dark:border-neutral-800 dark:bg-[#1E1E1E]">
                   <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
                     Showing
@@ -303,6 +340,13 @@ export function App() {
                   Try adjusting your search keywords or clearing filters.
                 </p>
               </div>
+            ) : user.role === "admin" && adminViewMode === "table" ? (
+              <AdminEventsTable
+                events={events}
+                onEdit={setEditingEvent}
+                onAddSeats={setAddSeatsEvent}
+                onDelete={setDeletingEvent}
+              />
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {events.map((event) => (

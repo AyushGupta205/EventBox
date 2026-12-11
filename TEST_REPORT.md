@@ -1,8 +1,8 @@
 # Test Report — EventBox (Event Ticket Booking System)
 
 **Executed:** 2026-12-11  
-**Total Tests:** 48 (34 Backend + 14 Frontend)  
-**Result:** All 48 tests passed (`0` failures, `0` skipped)  
+**Total Tests:** 50 (34 Backend + 16 Frontend)  
+**Result:** All 50 tests passed (`0` failures, `0` skipped)  
 **Code Coverage:** Line-percentage coverage was not measured because `coverage` / `pytest-cov` is not installed in the Python environment.
 
 ---
@@ -59,7 +59,7 @@
 
 - **Command:** `npm test` (executed from `frontend/`)
 - **Runtime:** Vitest 2.1.9, React Testing Library 16.1.0, jsdom 25.0.1
-- **Summary:** `14 passed in 3.30s` (`src/test/App.test.tsx` + `src/test/Theme.test.tsx`)
+- **Summary:** `16 passed in 25.64s` (`src/test/App.test.tsx` + `src/test/Theme.test.tsx`)
 
 ### Test Breakdown
 
@@ -74,6 +74,8 @@
 | `EventBox UI Components` | `submits new event and surfaces API errors in AdminEventModal` | PASSED |
 | `EventBox UI Components` | `hides cancel button and displays notice for confirmed started event booking` | PASSED |
 | `EventBox UI Components` | `validates ticket bounds in BookingModal and confirms DeleteEventModal` | PASSED |
+| `EventBox UI Components` | `toggles password visibility on AuthScreen and removes individual filter chips` | PASSED |
+| `EventBox UI Components` | `closes BookingModal on Escape key and supports AdminEventsTable actions` | PASSED |
 | `Light Mode / Dark Mode Theme System` | `toggles between Light and Dark mode in Navbar and persists in localStorage` | PASSED |
 | `Light Mode / Dark Mode Theme System` | `restores persisted theme from localStorage after reload/remount` | PASSED |
 | `Light Mode / Dark Mode Theme System` | `falls back to system preference when no localStorage theme is stored` | PASSED |

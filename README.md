@@ -245,7 +245,7 @@ cd frontend
 npm test
 npm run build
 ```
-- **Observed Result:** `14 passed in 3.30s` across `src/test/App.test.tsx` (9 tests) and `src/test/Theme.test.tsx` (5 tests); `tsc -b && vite build` succeeded with zero TypeScript errors.
+- **Observed Result:** `16 passed in 25.64s` across `src/test/App.test.tsx` (11 tests) and `src/test/Theme.test.tsx` (5 tests); `tsc --noEmit` and `tsc -b && vite build` succeeded with zero TypeScript errors.
 
 ### Coverage Note
 - Line-percentage coverage was not measured because `coverage` / `pytest-cov` is not installed in the Python environment. Full test breakdowns are recorded in [TEST_REPORT.md](./TEST_REPORT.md).

@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
-import { PlusCircle, X } from "lucide-react";
+import { Loader2, PlusCircle, X } from "lucide-react";
+import { useEscapeKey } from "../hooks/useEscapeKey";
 import type { EventItem } from "../types";
 
 interface AddSeatsModalProps {
@@ -13,9 +14,17 @@ export function AddSeatsModal({ event, onClose, onConfirm }: AddSeatsModalProps)
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  useEscapeKey(onClose);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!Number.isInteger(seats) || seats < 1) {
+      setError("Please enter a whole number of at least 1 seat.");
+      return;
+    }
+
     setSubmitting(true);
     try {
       await onConfirm(event.id, seats);
@@ -32,9 +41,9 @@ export function AddSeatsModal({ event, onClose, onConfirm }: AddSeatsModalProps)
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-seats-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs dark:bg-black/70"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs dark:bg-black/75"
     >
-      <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-[#1E1E1E]">
+      <div className="animate-modal-in w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-[#1E1E1E]">
         <div className="flex items-center justify-between">
           <h2 id="add-seats-title" className="text-lg font-bold text-slate-900 dark:text-neutral-100">
             Add Seats
@@ -43,7 +52,7 @@ export function AddSeatsModal({ event, onClose, onConfirm }: AddSeatsModalProps)
             type="button"
             onClick={onClose}
             aria-label="Close add seats dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-neutral-400 dark:hover:bg-[#262626] dark:hover:text-neutral-100"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:text-neutral-400 dark:hover:bg-[#262626] dark:hover:text-neutral-100"
           >
             <X className="h-5 w-5" />
           </button>
@@ -80,7 +89,7 @@ export function AddSeatsModal({ event, onClose, onConfirm }: AddSeatsModalProps)
               required
               value={seats}
               onChange={(e) => setSeats(Number.parseInt(e.target.value, 10) || 1)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-neutral-700 dark:bg-[#181818] dark:text-neutral-100"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-neutral-700 dark:bg-[#181818] dark:text-neutral-100"
             />
           </div>
 
@@ -88,16 +97,20 @@ export function AddSeatsModal({ event, onClose, onConfirm }: AddSeatsModalProps)
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-[#262626]"
+              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-[#262626]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60"
             >
-              <PlusCircle className="h-4 w-4" />
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <PlusCircle className="h-4 w-4" />
+              )}
               {submitting ? "Adding..." : "Add Seats"}
             </button>
           </div>

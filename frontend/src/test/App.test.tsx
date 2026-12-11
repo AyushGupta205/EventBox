@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AdminEventModal } from "../components/AdminEventModal";
+import { AdminEventsTable } from "../components/AdminEventsTable";
 import { AuthScreen } from "../components/AuthScreen";
 import { BookingModal } from "../components/BookingModal";
 import { DeleteEventModal } from "../components/DeleteEventModal";
@@ -31,7 +32,7 @@ describe("EventBox UI Components", () => {
 
     expect(screen.getByText("Welcome back")).toBeInTheDocument();
     expect(screen.queryByText(/quick demo credentials/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Register" }));
     expect(screen.getByText("Create your account")).toBeInTheDocument();
     expect(screen.getByLabelText("Full Name")).toBeInTheDocument();
   });
@@ -243,5 +244,52 @@ describe("EventBox UI Components", () => {
     render(<DeleteEventModal event={sampleEvent} onClose={vi.fn()} onConfirm={onConfirmDelete} />);
     fireEvent.click(screen.getByRole("button", { name: /delete event/i }));
     await waitFor(() => expect(onConfirmDelete).toHaveBeenCalledWith(sampleEvent));
+  });
+
+  it("toggles password visibility on AuthScreen and removes individual filter chips", () => {
+    render(<AuthScreen onLogin={vi.fn()} onRegister={vi.fn()} />);
+    const passwordInput = screen.getByLabelText("Password");
+    expect(passwordInput).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: /show password/i }));
+    expect(passwordInput).toHaveAttribute("type", "text");
+    fireEvent.click(screen.getByRole("button", { name: /hide password/i }));
+    expect(passwordInput).toHaveAttribute("type", "password");
+
+    const onChange = vi.fn();
+    render(
+      <EventFilters
+        filters={{ name: "Jazz", category: "concert" }}
+        onChange={onChange}
+        onReset={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /remove name: jazz/i }));
+    expect(onChange).toHaveBeenCalledWith({ name: "", category: "concert" });
+  });
+
+  it("closes BookingModal on Escape key and supports AdminEventsTable actions", () => {
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <BookingModal event={sampleEvent} onClose={onClose} onConfirm={vi.fn()} />
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    const onEdit = vi.fn();
+    const onAddSeats = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <AdminEventsTable
+        events={[sampleEvent]}
+        onEdit={onEdit}
+        onAddSeats={onAddSeats}
+        onDelete={onDelete}
+      />
+    );
+    expect(screen.getByText("CONC-101")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /edit/i }));
+    expect(onEdit).toHaveBeenCalledWith(sampleEvent);
   });
 });
