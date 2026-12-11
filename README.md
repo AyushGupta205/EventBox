@@ -7,6 +7,7 @@ EventBox is a full-stack **Event Ticket Booking System** built following **Test-
 ## Features
 
 - **User Registration & JWT Authentication**: Register new attendee accounts, log in with email/password, persist sessions cleanly, and enforce Bearer JWT verification on all protected endpoints.
+- **Light Mode / Dark Mode Theme Toggle**: Switch seamlessly between Light and Dark themes via the Sun/Moon toggle in the navbar and auth screen, persisted in `localStorage` with system preference fallback and zero flash on initial load.
 - **Role-Based Access Control**: Distinguishes standard `user` accounts from `admin` accounts; public registration always assigns `user` role.
 - **Upcoming Events Dashboard & Search**: Displays upcoming events chronologically and supports multi-criteria filtering by event name, venue, category, date range, and price range.
 - **Ticket Booking with Atomic Seat Locking**: Interactive ticket quantity selector with live total calculation (`tickets × ticketPrice`), disabled controls for sold-out or started events, and transactional seat updates.
@@ -33,7 +34,7 @@ The backend follows a clean layered architecture aligned with SOLID principles:
 3. **Service Layer (`backend/app/services/`)**: Business logic (`AuthService`, `EventService`, `BookingService`) plus `PasswordHasher` and `TokenService` protocols (`security.py`) for dependency inversion.
 4. **Repository Layer (`backend/app/repositories/`)**: Encapsulates SQLAlchemy queries and atomic conditional `UPDATE` transactions (`UserRepository`, `EventRepository`, `BookingRepository`).
 5. **Model & Database Layer (`backend/app/models/`, `backend/app/database.py`)**: ORM models (`User`, `Event`, `Booking`) with UTC-normalized `UTCDateTime` columns and database-level constraints.
-6. **Frontend SPA (`frontend/src/`)**: Typed REST client (`api/client.ts`) and modular Tailwind-styled React components (`AuthScreen`, `Navbar`, `EventFilters`, `EventCard`, `BookingModal`, `AdminEventModal`, `AddSeatsModal`, `DeleteEventModal`, `MyBookingsView`).
+6. **Frontend SPA (`frontend/src/`)**: Typed REST client (`api/client.ts`), zero-flash `ThemeProvider` (`context/ThemeContext.tsx`) with `ThemeToggle`, and modular Light/Dark Tailwind-styled React components (`AuthScreen`, `Navbar`, `EventFilters`, `EventCard`, `BookingModal`, `AdminEventModal`, `AddSeatsModal`, `DeleteEventModal`, `MyBookingsView`).
 
 ---
 
@@ -244,7 +245,7 @@ cd frontend
 npm test
 npm run build
 ```
-- **Observed Result:** `9 passed in 13.89s` in `src/test/App.test.tsx`; `tsc -b && vite build` succeeded with zero TypeScript errors.
+- **Observed Result:** `14 passed in 3.30s` across `src/test/App.test.tsx` (9 tests) and `src/test/Theme.test.tsx` (5 tests); `tsc -b && vite build` succeeded with zero TypeScript errors.
 
 ### Coverage Note
 - Line-percentage coverage was not measured because `coverage` / `pytest-cov` is not installed in the Python environment. Full test breakdowns are recorded in [TEST_REPORT.md](./TEST_REPORT.md).
@@ -276,6 +277,21 @@ npm run build
 
 ### 8. Admin Event Creation / Update Form
 ![Admin Event Form](screenshots/08-admin-event-form.png)
+
+### 9. Dark Mode — Login Page
+![Dark Mode Login Page](screenshots/09-dark-login-page.png)
+
+### 10. Dark Mode — Events Dashboard
+![Dark Mode Events Dashboard](screenshots/10-dark-events-dashboard.png)
+
+### 11. Dark Mode — Booking Modal
+![Dark Mode Booking Modal](screenshots/11-dark-booking-modal.png)
+
+### 12. Dark Mode — My Bookings
+![Dark Mode My Bookings](screenshots/12-dark-my-bookings.png)
+
+### 13. Dark Mode — Admin Dashboard
+![Dark Mode Admin Dashboard](screenshots/13-dark-admin-dashboard.png)
 
 ---
 

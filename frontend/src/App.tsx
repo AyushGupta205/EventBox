@@ -208,8 +208,10 @@ export function App() {
 
   if (authChecking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F7F4]">
-        <p className="text-sm font-medium text-slate-500">Loading your session...</p>
+      <div className="flex min-h-screen items-center justify-center bg-[#F8F7F4] dark:bg-[#121212]">
+        <p className="text-sm font-medium text-slate-500 dark:text-neutral-400">
+          Loading your session...
+        </p>
       </div>
     );
   }
@@ -222,7 +224,7 @@ export function App() {
   const confirmedBookingsCount = bookings.filter((b) => b.status === "confirmed").length;
 
   return (
-    <div className="min-h-screen bg-[#F8F7F4]">
+    <div className="min-h-screen bg-[#F8F7F4] transition-colors duration-200 dark:bg-[#121212]">
       <Navbar
         user={user}
         activeTab={activeTab}
@@ -238,8 +240,8 @@ export function App() {
             role="status"
             className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg ${
               toast.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "border-rose-200 bg-rose-50 text-rose-800"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/90 dark:text-emerald-200"
+                : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/70 dark:bg-rose-950/90 dark:text-rose-200"
             }`}
           >
             {toast.type === "success" ? (
@@ -257,19 +259,19 @@ export function App() {
           <div className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+                <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-neutral-100">
                   Upcoming Events
                 </h1>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
                   Explore live shows, conferences, and sports fixtures. Reserve seats instantly.
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-right shadow-2xs">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-right shadow-2xs dark:border-neutral-800 dark:bg-[#1E1E1E]">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
                     Showing
                   </span>
-                  <span className="text-sm font-bold text-slate-900">
+                  <span className="text-sm font-bold text-slate-900 dark:text-neutral-100">
                     {events.length} event{events.length === 1 ? "" : "s"} · {totalSeats} seats
                   </span>
                 </div>
@@ -287,15 +289,17 @@ export function App() {
                 {[1, 2, 3].map((n) => (
                   <div
                     key={n}
-                    className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+                    className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#1E1E1E]"
                   />
                 ))}
               </div>
             ) : events.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
-                <CalendarDays className="mx-auto h-10 w-10 text-slate-400" />
-                <h2 className="mt-3 text-lg font-bold text-slate-900">No matching events</h2>
-                <p className="mt-1 text-sm text-slate-500">
+              <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-neutral-700 dark:bg-[#1E1E1E]">
+                <CalendarDays className="mx-auto h-10 w-10 text-slate-400 dark:text-neutral-500" />
+                <h2 className="mt-3 text-lg font-bold text-slate-900 dark:text-neutral-100">
+                  No matching events
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">
                   Try adjusting your search keywords or clearing filters.
                 </p>
               </div>
@@ -318,8 +322,10 @@ export function App() {
         ) : (
           <div className="space-y-6">
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">My Bookings</h1>
-              <p className="mt-1 text-sm text-slate-600">
+              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-neutral-100">
+                My Bookings
+              </h1>
+              <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
                 View your confirmed reservations or cancel upcoming bookings prior to start time.
               </p>
             </div>

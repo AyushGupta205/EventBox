@@ -45,15 +45,18 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs dark:bg-black/70"
     >
-      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-[#1E1E1E]">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <span className="font-mono text-xs font-semibold text-indigo-600">
+            <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
               {event.eventCode}
             </span>
-            <h2 id="booking-modal-title" className="mt-1 text-xl font-bold text-slate-900">
+            <h2
+              id="booking-modal-title"
+              className="mt-1 text-xl font-bold text-slate-900 dark:text-neutral-100"
+            >
               Book Tickets
             </h2>
           </div>
@@ -61,17 +64,19 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close booking dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-neutral-400 dark:hover:bg-[#262626] dark:hover:text-neutral-100"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-2xl bg-slate-50 p-4">
-          <p className="font-semibold text-slate-900">{event.name}</p>
-          <p className="mt-1 text-xs text-slate-600">{formatEventDateTime(event.dateTime)}</p>
-          <p className="text-xs text-slate-500">{event.venue}</p>
-          <p className="mt-2 text-xs font-medium text-emerald-700">
+        <div className="mt-4 rounded-2xl bg-slate-50 p-4 dark:bg-[#262626]">
+          <p className="font-semibold text-slate-900 dark:text-neutral-100">{event.name}</p>
+          <p className="mt-1 text-xs text-slate-600 dark:text-neutral-300">
+            {formatEventDateTime(event.dateTime)}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-neutral-400">{event.venue}</p>
+          <p className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
             {event.seatsAvailable} seat(s) remaining
           </p>
         </div>
@@ -79,7 +84,7 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+            className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300"
           >
             {error}
           </div>
@@ -87,7 +92,10 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-5">
           <div>
-            <label htmlFor="ticket-quantity" className="block text-sm font-semibold text-slate-700">
+            <label
+              htmlFor="ticket-quantity"
+              className="block text-sm font-semibold text-slate-700 dark:text-neutral-300"
+            >
               Number of Tickets
             </label>
             <div className="mt-2 flex items-center gap-3">
@@ -95,7 +103,7 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
                 type="button"
                 aria-label="Decrease tickets"
                 onClick={() => setTickets((prev) => Math.max(1, prev - 1))}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-neutral-700 dark:bg-[#262626] dark:text-neutral-200 dark:hover:bg-neutral-700"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -110,27 +118,29 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
                   const val = Number.parseInt(e.target.value, 10);
                   setTickets(Number.isNaN(val) ? 1 : val);
                 }}
-                className="w-24 rounded-xl border border-slate-300 py-2 text-center text-base font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className="w-24 rounded-xl border border-slate-300 bg-white py-2 text-center text-base font-bold text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-neutral-700 dark:bg-[#181818] dark:text-neutral-100"
               />
               <button
                 type="button"
                 aria-label="Increase tickets"
                 onClick={() => setTickets((prev) => Math.min(event.seatsAvailable, prev + 1))}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-neutral-700 dark:bg-[#262626] dark:text-neutral-200 dark:hover:bg-neutral-700"
               >
                 <Plus className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3">
+          <div className="flex items-center justify-between rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 dark:border-indigo-900/70 dark:bg-indigo-950/40">
             <div>
-              <span className="block text-xs font-medium text-indigo-700">Total Price</span>
-              <span className="text-xs text-indigo-600/80">
+              <span className="block text-xs font-medium text-indigo-700 dark:text-indigo-300">
+                Total Price
+              </span>
+              <span className="text-xs text-indigo-600/80 dark:text-indigo-300/80">
                 {tickets} × {formatCurrency(event.ticketPrice)}
               </span>
             </div>
-            <span className="text-2xl font-extrabold tabular-nums text-indigo-900">
+            <span className="text-2xl font-extrabold tabular-nums text-indigo-900 dark:text-indigo-200">
               {formatCurrency(totalPrice)}
             </span>
           </div>
@@ -139,7 +149,7 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-[#262626]"
             >
               Cancel
             </button>
