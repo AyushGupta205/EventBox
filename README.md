@@ -304,11 +304,11 @@ npm run build
 - **Planning & Architecture**: Helped structure the backend into clean SOLID layers (`models`, `repositories`, `services`, `api`) with protocol abstractions (`PasswordHasher`, `TokenService`).
 - **TDD & Test Suite Expansion**: Drafted failing Red-phase `pytest` tests first for auth, event CRUD/search, booking invariants, expired JWTs, 8-thread concurrent booking stress tests, and SQL `CHECK` constraints before implementing Green fixes.
 - **Debugging & Hardening**: Identified and fixed SQLite lock-upgrade contention by configuring `WAL` mode, `busy_timeout`, and closing open read transactions before atomic conditional `UPDATE`s.
-- **Frontend & Verification**: Scaffolded the React + TypeScript + Tailwind CSS components, added Vitest component tests, and executed end-to-end headless browser checks capturing all 8 application screenshots.
+- **Frontend & Verification**: Scaffolded the React + TypeScript + Tailwind CSS components, implemented Light/Dark theming, added Vitest component tests, and executed end-to-end headless browser checks capturing all 13 Light and Dark application screenshots.
 
 ### Manual Review, Modifications & Verification
 - Reviewed all generated backend business rules, repository SQL queries, and frontend modals against the assessment specification.
-- Manually directed UI changes (such as removing the Quick Demo Credentials quick-fill panel from `AuthScreen.tsx`), replaced `window.confirm` with `DeleteEventModal`, and verified all backend (`34 passed`) and frontend (`9 passed`) tests plus live browser flows.
+- Manually directed UI changes (such as removing the Quick Demo Credentials quick-fill panel and barcode graphic from `AuthScreen.tsx`), replaced `window.confirm` with `DeleteEventModal`, and verified all backend (`34 passed`) and frontend (`16 passed`) tests plus live browser flows.
 
 ### What I Learned
 - Even with an atomic `UPDATE ... WHERE seats_available >= tickets`, SQLite requires ending prior implicit read transactions and enabling `WAL` + `busy_timeout` to behave reliably under multi-threaded concurrent booking requests.
