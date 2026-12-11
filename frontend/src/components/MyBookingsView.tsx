@@ -115,7 +115,7 @@ export function MyBookingsView({
                 </p>
               </div>
 
-              {canCancel && (
+              {canCancel ? (
                 <button
                   type="button"
                   disabled={cancellingId === booking.id}
@@ -124,7 +124,11 @@ export function MyBookingsView({
                 >
                   {cancellingId === booking.id ? "Cancelling..." : "Cancel Booking"}
                 </button>
-              )}
+              ) : booking.status === "confirmed" && started ? (
+                <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-500">
+                  Event started — cancellation closed
+                </span>
+              ) : null}
             </div>
           </article>
         );

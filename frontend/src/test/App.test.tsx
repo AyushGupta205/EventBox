@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AdminEventModal } from "../components/AdminEventModal";
 import { AuthScreen } from "../components/AuthScreen";
 import { BookingModal } from "../components/BookingModal";
+import { DeleteEventModal } from "../components/DeleteEventModal";
 import { EventCard } from "../components/EventCard";
 import { EventFilters } from "../components/EventFilters";
 import { MyBookingsView } from "../components/MyBookingsView";
@@ -194,5 +195,53 @@ describe("EventBox UI Components", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Event code 'DUP-1' already exists")
     );
+  });
+
+  it("hides cancel button and displays notice for confirmed started event booking", () => {
+    const startedBooking: BookingItem = {
+      id: 12,
+      userId: 2,
+      eventId: 3,
+      tickets: 1,
+      totalPrice: 55,
+      bookedAt: pastDate,
+      status: "confirmed",
+      event: {
+        id: 3,
+        eventCode: "PAST-100",
+        name: "Started Gala",
+        venue: "Main Hall",
+        category: "theatre",
+        dateTime: pastDate,
+        ticketPrice: 55,
+      },
+    };
+
+    render(
+      <MyBookingsView
+        bookings={[startedBooking]}
+        loading={false}
+        onCancelBooking={vi.fn()}
+        onBrowseEvents={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: /cancel booking/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/event started — cancellation closed/i)).toBeInTheDocument();
+  });
+
+  it("validates ticket bounds in BookingModal and confirms DeleteEventModal", async () => {
+    const onConfirmBook = vi.fn();
+    render(<BookingModal event={sampleEvent} onClose={vi.fn()} onConfirm={onConfirmBook} />);
+
+    fireEvent.change(screen.getByLabelText("Number of Tickets"), { target: { value: "99" } });
+    fireEvent.submit(screen.getByRole("button", { name: /confirm booking/i }).closest("form")!);
+    expect(screen.getByRole("alert")).toHaveTextContent(/only 20 seat\(s\) are available/i);
+    expect(onConfirmBook).not.toHaveBeenCalled();
+
+    const onConfirmDelete = vi.fn().mockResolvedValue(undefined);
+    render(<DeleteEventModal event={sampleEvent} onClose={vi.fn()} onConfirm={onConfirmDelete} />);
+    fireEvent.click(screen.getByRole("button", { name: /delete event/i }));
+    await waitFor(() => expect(onConfirmDelete).toHaveBeenCalledWith(sampleEvent));
   });
 });

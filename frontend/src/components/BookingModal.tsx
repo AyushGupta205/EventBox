@@ -19,6 +19,16 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!Number.isInteger(tickets) || tickets < 1) {
+      setError("Please enter a whole number of at least 1 ticket.");
+      return;
+    }
+    if (tickets > event.seatsAvailable) {
+      setError(`Only ${event.seatsAvailable} seat(s) are available for this event.`);
+      return;
+    }
+
     setSubmitting(true);
     try {
       await onConfirm(event.id, tickets);

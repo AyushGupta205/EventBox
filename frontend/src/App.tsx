@@ -5,6 +5,7 @@ import { AddSeatsModal } from "./components/AddSeatsModal";
 import { AdminEventModal } from "./components/AdminEventModal";
 import { AuthScreen } from "./components/AuthScreen";
 import { BookingModal } from "./components/BookingModal";
+import { DeleteEventModal } from "./components/DeleteEventModal";
 import { EventCard } from "./components/EventCard";
 import { EventFilters } from "./components/EventFilters";
 import { MyBookingsView } from "./components/MyBookingsView";
@@ -45,6 +46,7 @@ export function App() {
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [addSeatsEvent, setAddSeatsEvent] = useState<EventItem | null>(null);
+  const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null);
 
   const showToast = useCallback((type: "success" | "error", text: string) => {
     setToast({ type, text });
@@ -188,7 +190,6 @@ export function App() {
 
   const handleDeleteEvent = async (event: EventItem) => {
     if (!token) return;
-    if (!window.confirm(`Delete "${event.name}" (${event.eventCode})?`)) return;
     try {
       await apiClient.deleteEvent(token, event.id);
       showToast("success", `Deleted "${event.name}".`);
@@ -308,7 +309,7 @@ export function App() {
                     onBook={setBookingEvent}
                     onEdit={setEditingEvent}
                     onAddSeats={setAddSeatsEvent}
-                    onDelete={handleDeleteEvent}
+                    onDelete={setDeletingEvent}
                   />
                 ))}
               </div>
@@ -356,6 +357,14 @@ export function App() {
           event={addSeatsEvent}
           onClose={() => setAddSeatsEvent(null)}
           onConfirm={handleAddSeats}
+        />
+      )}
+
+      {deletingEvent && (
+        <DeleteEventModal
+          event={deletingEvent}
+          onClose={() => setDeletingEvent(null)}
+          onConfirm={handleDeleteEvent}
         />
       )}
     </div>

@@ -28,17 +28,37 @@ export function AdminEventModal({ initialEvent, onClose, onSave }: AdminEventMod
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const trimmedCode = eventCode.trim();
+    const trimmedName = name.trim();
+    const trimmedVenue = venue.trim();
+    const parsedPrice = Number(ticketPrice);
+    const parsedSeats = Number(seatsAvailable);
+
+    if (!trimmedCode || !trimmedName || !trimmedVenue) {
+      setError("Event code, name, and venue are required.");
+      return;
+    }
+    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      setError("Ticket price must be 0 or greater.");
+      return;
+    }
+    if (!Number.isInteger(parsedSeats) || parsedSeats < 0) {
+      setError("Seats available must be a whole number of 0 or greater.");
+      return;
+    }
+
     setSubmitting(true);
     try {
       await onSave(
         {
-          eventCode: eventCode.trim(),
-          name: name.trim(),
-          venue: venue.trim(),
+          eventCode: trimmedCode,
+          name: trimmedName,
+          venue: trimmedVenue,
           category,
           dateTime: new Date(dateTime).toISOString(),
-          ticketPrice: Number(ticketPrice),
-          seatsAvailable: Number.parseInt(seatsAvailable, 10),
+          ticketPrice: parsedPrice,
+          seatsAvailable: parsedSeats,
         },
         initialEvent?.id
       );
