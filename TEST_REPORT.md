@@ -1,8 +1,9 @@
 # Test Report — EventBox (Event Ticket Booking System)
 
-**Generated:** 2026-12-10  
-**Total Tests:** 37 (30 Backend + 7 Frontend)  
-**Result:** All 37 tests passed (`0` failures, `0` skipped)
+**Executed:** 2026-12-11  
+**Total Tests:** 43 (34 Backend + 9 Frontend)  
+**Result:** All 43 tests passed (`0` failures, `0` skipped)  
+**Code Coverage:** Line-percentage coverage was not measured because `coverage` / `pytest-cov` is not installed in the Python environment.
 
 ---
 
@@ -10,8 +11,8 @@
 
 - **Command:** `pytest` (executed from `backend/`)
 - **Runtime:** Python 3.13.1, pytest 8.4.2, SQLAlchemy 2.0.36, FastAPI TestClient (`httpx`)
-- **Database Mode:** Real file-backed SQLite database per test (`tmp_path / "test_events.db"`) — no in-memory database used
-- **Summary:** `30 passed in 39.25s`
+- **Database Mode:** Real file-backed SQLite database per test (`tmp_path / "test_events.db"`) with foreign keys, WAL mode, busy timeout, and DB-level `CHECK` constraints
+- **Summary:** `34 passed in 71.40s`
 
 ### Test Breakdown
 
@@ -25,6 +26,7 @@
 | `tests/test_auth.py` | `test_login_rejects_wrong_password_or_unknown_email` | PASSED |
 | `tests/test_auth.py` | `test_protected_endpoint_rejects_missing_or_invalid_token` | PASSED |
 | `tests/test_auth.py` | `test_admin_user_login_identifies_admin_role` | PASSED |
+| `tests/test_auth.py` | `test_expired_jwt_token_is_rejected` | PASSED |
 | `tests/test_events.py` | `test_events_endpoints_require_authentication` | PASSED |
 | `tests/test_events.py` | `test_non_admin_cannot_create_update_delete_or_add_seats` | PASSED |
 | `tests/test_events.py` | `test_admin_can_create_event_and_unique_event_code_is_enforced` | PASSED |
@@ -42,11 +44,14 @@
 | `tests/test_bookings.py` | `test_cancel_booking_marks_cancelled_returns_seats_and_forbids_double_cancel` | PASSED |
 | `tests/test_bookings.py` | `test_only_booking_owner_can_cancel_even_not_other_users_or_admin` | PASSED |
 | `tests/test_bookings.py` | `test_cannot_cancel_booking_after_event_has_started` | PASSED |
+| `tests/test_bookings.py` | `test_concurrent_bookings_prevent_overselling_and_negative_seats` | PASSED |
 | `tests/test_edge_cases.py` | `test_search_rejects_inverted_price_or_date_ranges` | PASSED |
 | `tests/test_edge_cases.py` | `test_sell_out_then_add_seats_restores_bookability` | PASSED |
 | `tests/test_edge_cases.py` | `test_booking_and_cancel_nonexistent_ids_return_404` | PASSED |
 | `tests/test_edge_cases.py` | `test_deleting_event_cascades_to_its_bookings` | PASSED |
 | `tests/test_edge_cases.py` | `test_seed_initial_data_is_idempotent` | PASSED |
+| `tests/test_edge_cases.py` | `test_updating_event_preserves_existing_bookings_safely` | PASSED |
+| `tests/test_edge_cases.py` | `test_database_check_constraints_reject_negative_seats_and_invalid_tickets` | PASSED |
 
 ---
 
@@ -54,7 +59,7 @@
 
 - **Command:** `npm test` (executed from `frontend/`)
 - **Runtime:** Vitest 2.1.9, React Testing Library 16.1.0, jsdom 25.0.1
-- **Summary:** `7 passed in 7.80s` (`src/test/App.test.tsx`)
+- **Summary:** `9 passed in 13.89s` (`src/test/App.test.tsx`)
 
 ### Test Breakdown
 
@@ -67,10 +72,12 @@
 | `EventBox UI Components` | `shows Cancel button only for confirmed upcoming bookings` | PASSED |
 | `EventBox UI Components` | `updates and resets filters in EventFilters` | PASSED |
 | `EventBox UI Components` | `submits new event and surfaces API errors in AdminEventModal` | PASSED |
+| `EventBox UI Components` | `hides cancel button and displays notice for confirmed started event booking` | PASSED |
+| `EventBox UI Components` | `validates ticket bounds in BookingModal and confirms DeleteEventModal` | PASSED |
 
 ---
 
 ## 3. Production Build & End-to-End Browser Verification
 
 - **Frontend Production Build (`tsc -b && vite build`):** Passed cleanly (`dist/` bundle generated with zero TypeScript errors).
-- **Live Browser Verification:** Verified against running FastAPI (`127.0.0.1:8000`) and Vite (`127.0.0.1:5173`) servers covering registration/login, upcoming events listing, category & name filtering, live booking price calculation & seat decrement, My Bookings cancellation & seat restoration, and Admin seat replenishment with zero console or HTTP errors.
+- **Live Browser Verification:** Verified against running FastAPI (`127.0.0.1:8000`) and Vite (`127.0.0.1:5173`) servers covering user registration, login, upcoming events listing, category & name filtering, live booking price calculation & seat decrement, My Bookings cancellation & seat restoration, Admin event creation, and event deletion via `DeleteEventModal`.
