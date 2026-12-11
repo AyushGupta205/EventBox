@@ -1,9 +1,12 @@
 """Tests for edge cases, boundary conditions, cascading deletes, and demo seeding."""
 
 from datetime import datetime, timedelta, timezone
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.models.booking import Booking
 from app.models.event import Event
 from app.models.user import User
 from app.seed import seed_initial_data
@@ -139,3 +142,92 @@ def test_seed_initial_data_is_idempotent(db_session: Session):
     seed_initial_data(db_session)
     assert db_session.query(User).count() == first_users
     assert db_session.query(Event).count() == first_events
+
+
+def test_updating_event_preserves_existing_bookings_safely(
+    client: TestClient, admin_headers: dict, user_headers: dict
+):
+    event = client.post(
+        "/api/events",
+        json={
+            "eventCode": "UPD-SAFE-1",
+            "name": "Original Show",
+            "venue": "Old Venue",
+            "category": "concert",
+            "dateTime": future_iso(10),
+            "ticketPrice": 40.0,
+            "seatsAvailable": 20,
+        },
+        headers=admin_headers,
+    ).json()
+
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 3},
+        headers=user_headers,
+    ).json()
+    assert booking["totalPrice"] == 120.0
+
+    upd = client.put(
+        f"/api/events/{event['id']}",
+        json={
+            "eventCode": "UPD-SAFE-1",
+            "name": "Renamed Show",
+            "venue": "New Venue",
+            "category": "concert",
+            "dateTime": future_iso(12),
+            "ticketPrice": 75.0,
+            "seatsAvailable": 17,
+        },
+        headers=admin_headers,
+    )
+    assert upd.status_code == 200
+
+    my_bookings = client.get("/api/bookings/me", headers=user_headers).json()
+    assert len(my_bookings) == 1
+    assert my_bookings[0]["totalPrice"] == 120.0
+    assert my_bookings[0]["event"]["name"] == "Renamed Show"
+    assert my_bookings[0]["event"]["venue"] == "New Venue"
+
+
+def test_database_check_constraints_reject_negative_seats_and_invalid_tickets(
+    db_session: Session, regular_user: User
+):
+    bad_event = Event(
+        event_code="NEG-SEAT",
+        name="Negative Seats",
+        venue="Nowhere",
+        category="concert",
+        date_time=datetime.now(timezone.utc) + timedelta(days=5),
+        ticket_price=10.0,
+        seats_available=-1,
+    )
+    db_session.add(bad_event)
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
+
+    good_event = Event(
+        event_code="VALID-CHK",
+        name="Valid Event",
+        venue="Main Hall",
+        category="concert",
+        date_time=datetime.now(timezone.utc) + timedelta(days=5),
+        ticket_price=20.0,
+        seats_available=10,
+    )
+    db_session.add(good_event)
+    db_session.commit()
+    db_session.refresh(good_event)
+
+    bad_booking = Booking(
+        user_id=regular_user.id,
+        event_id=good_event.id,
+        tickets=0,
+        total_price=0.0,
+        status="confirmed",
+    )
+    db_session.add(bad_booking)
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()

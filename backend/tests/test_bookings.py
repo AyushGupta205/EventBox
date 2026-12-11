@@ -1,9 +1,11 @@
 """Tests for ticket booking, seat updates, price locking, and cancellation rules."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.main import create_app
 from app.models.event import Event
 from app.models.user import User
 from app.services.security import BcryptPasswordHasher
@@ -256,3 +258,32 @@ def test_cannot_cancel_booking_after_event_has_started(
     assert my_bookings[0]["status"] == "confirmed"
     db_session.refresh(db_event)
     assert db_event.seats_available == 8
+
+
+def test_concurrent_bookings_prevent_overselling_and_negative_seats(
+    client: TestClient, admin_headers: dict, user_headers: dict, test_settings, session_factory
+):
+    event = create_upcoming_event(client, admin_headers, code="CONC-RACE", seats=5)
+    token = user_headers["Authorization"].split(" ", 1)[1]
+
+    def attempt_book() -> tuple[int, dict]:
+        app = create_app(settings=test_settings, session_factory=session_factory)
+        with TestClient(app) as thread_client:
+            res = thread_client.post(
+                f"/api/events/{event['id']}/book",
+                json={"tickets": 2},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            return res.status_code, res.json()
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda _: attempt_book(), range(8)))
+
+    statuses = [status for status, _ in results]
+    assert all(code in (201, 400) for code in statuses), f"Unexpected statuses: {results}"
+    succeeded = [body for code, body in results if code == 201]
+    assert len(succeeded) == 2
+
+    events = client.get("/api/events", headers=user_headers).json()
+    assert events[0]["seatsAvailable"] == 1
+    assert events[0]["seatsAvailable"] >= 0

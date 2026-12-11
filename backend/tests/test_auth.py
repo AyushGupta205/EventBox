@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models.user import User
-from app.services.security import BcryptPasswordHasher
+from app.services.security import BcryptPasswordHasher, JwtTokenService
 
 
 def test_register_creates_user_in_file_backed_database(
@@ -166,3 +166,29 @@ def test_admin_user_login_identifies_admin_role(
     )
     assert me_res.status_code == 200
     assert me_res.json()["role"] == "admin"
+
+
+def test_expired_jwt_token_is_rejected(
+    client: TestClient, db_session: Session, test_settings
+):
+    hasher = BcryptPasswordHasher()
+    user = User(
+        name="Expired User",
+        email="expired@example.com",
+        password_hash=hasher.hash("Password123!"),
+        role="user",
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    expired_service = JwtTokenService(
+        secret=test_settings.jwt_secret,
+        algorithm=test_settings.jwt_algorithm,
+        expire_minutes=-5,
+    )
+    expired_token = expired_service.create_access_token(user.id, user.role)
+    headers = {"Authorization": f"Bearer {expired_token}"}
+
+    assert client.get("/api/auth/me", headers=headers).status_code == 401
+    assert client.get("/api/events", headers=headers).status_code == 401
