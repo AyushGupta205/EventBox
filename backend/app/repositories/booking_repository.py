@@ -40,6 +40,8 @@ class BookingRepository:
         total_price: float,
     ) -> Booking | None:
         """Atomically reserve seats and insert the booking record in a single transaction."""
+        # Close any prior read-only transaction so the conditional UPDATE starts cleanly.
+        self._db.rollback()
         seat_stmt = (
             update(Event)
             .where(Event.id == event_id, Event.seats_available >= tickets)
@@ -64,9 +66,13 @@ class BookingRepository:
 
     def cancel_booking_atomic(self, booking: Booking) -> Booking | None:
         """Atomically mark a confirmed booking cancelled and return its tickets to the event."""
+        booking_id = booking.id
+        event_id = booking.event_id
+        tickets = booking.tickets
+        self._db.rollback()
         cancel_stmt = (
             update(Booking)
-            .where(Booking.id == booking.id, Booking.status == "confirmed")
+            .where(Booking.id == booking_id, Booking.status == "confirmed")
             .values(status="cancelled")
         )
         cancel_result = self._db.execute(cancel_stmt)
@@ -76,10 +82,10 @@ class BookingRepository:
 
         restore_stmt = (
             update(Event)
-            .where(Event.id == booking.event_id)
-            .values(seats_available=Event.seats_available + booking.tickets)
+            .where(Event.id == event_id)
+            .values(seats_available=Event.seats_available + tickets)
         )
         self._db.execute(restore_stmt)
         self._db.commit()
         self._db.expire_all()
-        return self.get_by_id_with_event(booking.id)
+        return self.get_by_id_with_event(booking_id)

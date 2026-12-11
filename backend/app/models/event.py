@@ -1,7 +1,7 @@
 """Event ORM model and UTC-aware DateTime column type for SQLite compatibility."""
 
 from datetime import datetime, timezone
-from sqlalchemy import DateTime, Float, Integer, String, TypeDecorator
+from sqlalchemy import CheckConstraint, DateTime, Float, Integer, String, TypeDecorator
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -36,6 +36,10 @@ class Event(Base):
     """Ticketed event entity."""
 
     __tablename__ = "events"
+    __table_args__ = (
+        CheckConstraint("seats_available >= 0", name="ck_events_seats_non_negative"),
+        CheckConstraint("ticket_price >= 0", name="ck_events_price_non_negative"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     event_code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)

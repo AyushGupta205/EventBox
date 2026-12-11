@@ -1,7 +1,7 @@
 """Booking ORM model."""
 
 from datetime import datetime, timezone
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -16,6 +16,10 @@ class Booking(Base):
     """Ticket reservation made by a user for an event."""
 
     __tablename__ = "bookings"
+    __table_args__ = (
+        CheckConstraint("tickets >= 1", name="ck_bookings_tickets_positive"),
+        CheckConstraint("status IN ('confirmed', 'cancelled')", name="ck_bookings_valid_status"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(
