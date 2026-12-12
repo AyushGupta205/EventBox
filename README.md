@@ -2,11 +2,6 @@
 
 EventBox is a full-stack **Event Ticket Booking System** built using **Test-Driven Development (TDD)** and **SOLID design principles** for the Incubyte TDD Kata assessment. It pairs a **Python FastAPI + SQLAlchemy** REST API with a **React + TypeScript + Tailwind CSS** single-page application, using **PostgreSQL on Render** in production and **file-backed SQLite** for local development and automated tests.
 
-- **Production Frontend (Vercel)**: `https://event-box-five.vercel.app`
-- **Production Backend API (Render)**: `https://eventbox-api.onrender.com`
-- **Production Swagger Docs**: `https://eventbox-api.onrender.com/docs`
-- **Local Swagger Docs**: `http://127.0.0.1:8000/docs`
-
 ---
 
 ## Quick Links
