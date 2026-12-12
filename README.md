@@ -9,6 +9,16 @@ EventBox is a full-stack **Event Ticket Booking System** built using **Test-Driv
 
 ---
 
+## Quick Links
+
+- **Live EventBox Application:** [https://event-box-five.vercel.app](https://event-box-five.vercel.app)
+- **Backend API:** [https://eventbox-api.onrender.com](https://eventbox-api.onrender.com)
+- **Swagger API Documentation:** [https://eventbox-api.onrender.com/docs](https://eventbox-api.onrender.com/docs)
+- **Backend Health Check:** [https://eventbox-api.onrender.com/api/health](https://eventbox-api.onrender.com/api/health)
+- **GitHub Repository:** [https://github.com/AyushGupta205/EventBox](https://github.com/AyushGupta205/EventBox)
+
+---
+
 ## Key Features
 
 - **User Registration & JWT Authentication**: Register attendee accounts, sign in with email and password, persist sessions in `localStorage` (`eventbox_jwt_token`), validate active sessions via `GET /api/auth/me`, and enforce Bearer JWT verification on protected endpoints.
