@@ -1,18 +1,20 @@
 # Test Report — EventBox (Event Ticket Booking System)
 
-**Executed:** 2026-12-11  
-**Total Tests:** 50 (34 Backend + 16 Frontend)  
-**Result:** All 50 tests passed (`0` failures, `0` skipped)  
-**Code Coverage:** Line-percentage coverage was not measured because `coverage` / `pytest-cov` is not installed in the Python environment.
+- **Executed:** 2026-12-12 (current baseline; earlier baseline executed 2026-12-11)
+- **Total Tests:** 62 (45 Backend + 17 Frontend)
+- **Result:** All 62 tests passed (`0` failures, `0` skipped)
+- **Earlier Baseline (2026-12-11):** 50 tests (34 Backend + 16 Frontend) prior to adding deployment configuration and frontend API client tests
+- **Code Coverage:** Line-percentage coverage was not measured because `coverage` / `pytest-cov` (and frontend V8 coverage packages) are not installed in the project environments.
 
 ---
 
 ## 1. Backend Test Suite (`pytest`)
 
 - **Command:** `pytest` (executed from `backend/`)
-- **Runtime:** Python 3.13.1, pytest 8.4.2, SQLAlchemy 2.0.36, FastAPI TestClient (`httpx`)
-- **Database Mode:** Real file-backed SQLite database per test (`tmp_path / "test_events.db"`) with foreign keys, WAL mode, busy timeout, and DB-level `CHECK` constraints
-- **Summary:** `34 passed in 71.40s`
+- **Runtime:** Python 3.13.1, pytest 8.4.2, SQLAlchemy 2.0.36, `psycopg2-binary` 2.9.10, FastAPI TestClient (`httpx`)
+- **Database Mode:** Real file-backed SQLite database per test (`tmp_path / "test_events.db"`) with foreign keys, WAL mode, busy timeout, and DB-level `CHECK` constraints, plus unit tests covering PostgreSQL URL normalization (`postgres://` → `postgresql://`), `psycopg2` engine creation (`pool_pre_ping=True`), and Render production environment validation
+- **Current Verified Summary (2026-12-12):** `45 passed in 35.24s` (`0` failed, `0` skipped; `101` `python-jose` `utcnow()` deprecation warnings) — `test_auth.py` (9), `test_events.py` (9), `test_bookings.py` (9), `test_deployment_config.py` (11), `test_edge_cases.py` (7)
+- **Earlier Baseline (2026-12-11):** `34 passed in 71.40s` prior to adding `tests/test_deployment_config.py` (11 tests)
 
 ### Test Breakdown
 
@@ -45,6 +47,17 @@
 | `tests/test_bookings.py` | `test_only_booking_owner_can_cancel_even_not_other_users_or_admin` | PASSED |
 | `tests/test_bookings.py` | `test_cannot_cancel_booking_after_event_has_started` | PASSED |
 | `tests/test_bookings.py` | `test_concurrent_bookings_prevent_overselling_and_negative_seats` | PASSED |
+| `tests/test_deployment_config.py` | `test_invalid_environment_value_rejected` | PASSED |
+| `tests/test_deployment_config.py` | `test_production_rejects_default_or_short_jwt_secret` | PASSED |
+| `tests/test_deployment_config.py` | `test_production_rejects_seed_demo_data_enabled` | PASSED |
+| `tests/test_deployment_config.py` | `test_production_requires_both_admin_variables` | PASSED |
+| `tests/test_deployment_config.py` | `test_partial_or_short_admin_bootstrap_config_rejected` | PASSED |
+| `tests/test_deployment_config.py` | `test_admin_bootstrap_rejects_existing_non_admin_account` | PASSED |
+| `tests/test_deployment_config.py` | `test_production_admin_bootstrap_is_idempotent_and_preserves_existing_password` | PASSED |
+| `tests/test_deployment_config.py` | `test_ensure_sqlite_directory_strips_query_params` | PASSED |
+| `tests/test_deployment_config.py` | `test_postgresql_url_normalization_and_engine_creation` | PASSED |
+| `tests/test_deployment_config.py` | `test_sqlite_engine_preserves_connect_args_and_skips_pre_ping` | PASSED |
+| `tests/test_deployment_config.py` | `test_render_env_variables_map_to_production_settings` | PASSED |
 | `tests/test_edge_cases.py` | `test_search_rejects_inverted_price_or_date_ranges` | PASSED |
 | `tests/test_edge_cases.py` | `test_sell_out_then_add_seats_restores_bookability` | PASSED |
 | `tests/test_edge_cases.py` | `test_booking_and_cancel_nonexistent_ids_return_404` | PASSED |
@@ -59,7 +72,8 @@
 
 - **Command:** `npm test` (executed from `frontend/`)
 - **Runtime:** Vitest 2.1.9, React Testing Library 16.1.0, jsdom 25.0.1
-- **Summary:** `16 passed in 25.64s` (`src/test/App.test.tsx` + `src/test/Theme.test.tsx`)
+- **Current Verified Summary (2026-12-12):** `17 passed in 4.72s` (`src/test/App.test.tsx`: 11, `src/test/Theme.test.tsx`: 5, `src/test/client.test.ts`: 1)
+- **Earlier Baseline (2026-12-11):** `16 passed in 25.64s` prior to adding `src/test/client.test.ts` (1 test)
 
 ### Test Breakdown
 
@@ -81,10 +95,13 @@
 | `Light Mode / Dark Mode Theme System` | `falls back to system preference when no localStorage theme is stored` | PASSED |
 | `Light Mode / Dark Mode Theme System` | `lets stored localStorage preference override system preference` | PASSED |
 | `Light Mode / Dark Mode Theme System` | `renders all major views and modals cleanly in both Light and Dark modes` | PASSED |
+| `apiClient base URL normalization` | `strips trailing slashes and surrounding whitespace from VITE_API_BASE_URL` | PASSED |
 
 ---
 
-## 3. Production Build & End-to-End Browser Verification
+## 3. TypeScript Check, Production Build & Browser Verification
 
-- **Frontend Production Build (`tsc -b && vite build`):** Passed cleanly (`dist/` bundle generated with zero TypeScript errors).
-- **Live Browser Verification:** Verified against running FastAPI (`127.0.0.1:8000`) and Vite (`127.0.0.1:5173`) servers covering user registration, login, upcoming events listing, category & name filtering, live booking price calculation & seat decrement, My Bookings cancellation & seat restoration, Admin event creation, and event deletion via `DeleteEventModal`.
+- **TypeScript Type Check (`npx tsc --noEmit` on 2026-12-12):** Passed (`exit code 0`, zero errors across all `frontend/src` TypeScript sources).
+- **Frontend Production Build (`npm run build` / `tsc -b && vite build` on 2026-12-12):** Passed cleanly (`1592` modules transformed in `2.90s`; `frontend/dist/` bundle generated with zero TypeScript errors).
+- **Local Browser Verification (2026-12-11 baseline):** Verified against running local FastAPI (`127.0.0.1:8000`) and Vite (`127.0.0.1:5173`) servers covering user registration, login, upcoming events listing, category & name filtering, live booking price calculation & seat decrement, My Bookings cancellation & seat restoration, Admin event creation, and event deletion via `DeleteEventModal`.
+- **Live Production Deployment Verification (Render & Vercel):** **NOT VERIFIED** in this local test run (live Render API, Render PostgreSQL, and Vercel SPA endpoints must be checked directly against the deployed URLs).

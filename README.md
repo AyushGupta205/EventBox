@@ -108,6 +108,7 @@ event/
 ├── render.yaml                        # Render web service blueprint configuration
 ├── backend/
 │   ├── .env.example
+│   ├── .python-version
 │   ├── pytest.ini
 │   ├── requirements.txt
 │   ├── app/
@@ -152,6 +153,7 @@ event/
 │   ├── package.json
 │   ├── package-lock.json
 │   ├── tsconfig.json
+│   ├── vercel.json
 │   ├── vite.config.ts
 │   └── src/
 │       ├── App.tsx
@@ -184,6 +186,8 @@ event/
 │   ├── TRANSCRIPT_MANIFEST.md
 │   ├── antigravity-session-transcript.jsonl
 │   ├── session-4b7cacea-main-full.jsonl
+│   ├── session-7499d282-github-verifier-subagent-full.jsonl
+│   ├── session-9a0bf262-packaging-and-audit-full.jsonl
 │   └── session-ada082e7-browser-subagent-full.jsonl
 └── screenshots/                       # 13 Light & Dark Mode PNG screenshots
 ```
@@ -417,7 +421,7 @@ npm run build
 ### Backend Deployment on Render
 
 1. Create a **PostgreSQL** database on Render and note its internal/external connection URL (`postgresql://...` or `postgres://...`).
-2. Create a Render **Web Service** targeting `main` with root directory `backend` (see [render.yaml](./render.yaml) for the service layout):
+2. Create a Render **Web Service** targeting `main` with root directory `backend` (see [render.yaml](./render.yaml) for the service layout; note that `render.yaml` retains the starter SQLite disk configuration as a fallback blueprint, while the production Render environment overrides `EVENT_APP_DATABASE_URL` with PostgreSQL):
    - **Build Command**: `pip install -r requirements.txt`
    - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`
    - **Health Check Path**: `/api/health`
@@ -474,7 +478,7 @@ npx tsc --noEmit
 | TypeScript type check | `cd frontend && npx tsc --noEmit` | **Passed** (`exit code 0`, zero errors) | All `frontend/src` TypeScript sources |
 | Production bundle | `cd frontend && npm run build` | **Passed** (`1592` modules transformed in `2.90s`) | `tsc -b && vite build` output in `frontend/dist/` |
 
-*(Note: [TEST_REPORT.md](./TEST_REPORT.md) and [FINAL_SUBMISSION_CHECKLIST.md](./FINAL_SUBMISSION_CHECKLIST.md) document the earlier 50-test breakdown (`34` backend + `16` frontend) prior to adding the `11` deployment configuration tests and `1` frontend API client test.)*
+*(Note: [TEST_REPORT.md](./TEST_REPORT.md) and [FINAL_SUBMISSION_CHECKLIST.md](./FINAL_SUBMISSION_CHECKLIST.md) report these same `62` verified tests (`45` backend + `17` frontend) and also distinguish the earlier `2026-12-11` `50`-test baseline (`34` backend + `16` frontend) prior to adding deployment configuration and frontend API client tests.)*
 
 ### Key Edge Cases Verified
 
@@ -489,7 +493,7 @@ npx tsc --noEmit
 ### Git & TDD Progression Notes
 
 - The repository was initialized on `2026-12-10 21:51:19 +0530` (`9787f8f`) and follows Red-Green-Refactor commit cycles across auth (`d9f692e` -> `97b4e02` -> `3eb6740`), events (`110bc4d` -> `d6af8d6`), bookings (`7bb0c69` -> `c507333`), edge cases & seeding (`bf858b1` -> `0e93686`), and concurrency/DB hardening (`69167e1` -> `64c77eb`).
-- All commits carry `Co-authored-by: Gemini <gemini@users.noreply.github.com>`, and original unedited AI session logs are preserved in [prompts/](./prompts/TRANSCRIPT_MANIFEST.md).
+- Commits `9787f8f` through `d2b35c3` carry `Co-authored-by: Gemini <gemini@users.noreply.github.com>`, and original unedited AI session logs from development and packaging audits are preserved in [prompts/](./prompts/TRANSCRIPT_MANIFEST.md).
 
 ---
 

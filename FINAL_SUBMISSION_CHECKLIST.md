@@ -1,8 +1,10 @@
 # Final Submission Readiness Checklist — EventBox
 
-**Audit Date:** 2026-12-11  
-**Repository:** `d:\event` (`main` branch)  
-**Submission Bundle:** `Ayush-Gupta.bundle`
+- **Audit Date:** 2026-12-12
+- **Repository:** `d:\event` (`AyushGupta205/EventBox`, `main` branch)
+- **Submission Baseline Commit:** `186f01e` (`docs: update README for production deployment`)
+- **Primary Submission:** GitHub repository `origin/main` (`AyushGupta205/EventBox`)
+- **Local Git Bundle (Historical Snapshot):** `Ayush-Gupta.bundle` (ends at `d2b35c3`; behind `HEAD` `186f01e`)
 
 ---
 
@@ -12,8 +14,8 @@
 | --- | --- | --- | --- |
 | Complete backend source code (`FastAPI` + `SQLAlchemy`) | File inspection (`backend/app/`) & `pytest` | Layered `api`, `schemas`, `services`, `repositories`, `models` implemented | **PASS** |
 | Complete React + TypeScript + Tailwind frontend | File inspection (`frontend/src/`) & `vite build` | Modular SPA (`1592` modules bundled cleanly in `dist/`) | **PASS** |
-| Persistent file-backed SQLite database | Code inspection (`database.py`, `conftest.py`) & `test_register_creates_user_in_file_backed_database` | `backend/data/events.db` in runtime; temp file SQLite DB per test with `WAL`, `foreign_keys=ON`, `CHECK` constraints | **PASS** |
-| All required Auth, Events, and Bookings endpoints | `pytest` (`34` tests) & OpenAPI route registration | All 11 required endpoints + `/api/auth/me` + `/api/health` verified | **PASS** |
+| Dual-environment database support (PostgreSQL prod / SQLite local & tests) | Code inspection (`database.py`, `requirements.txt`, `conftest.py`) & `test_deployment_config.py` | PostgreSQL (`psycopg2-binary==2.9.10`, `postgres://` normalization, `pool_pre_ping=True`) in production; `backend/data/events.db` locally and per-test temp SQLite DBs with `WAL`, `foreign_keys=ON`, `CHECK` constraints | **PASS** |
+| All required Auth, Events, and Bookings endpoints | `pytest` (`45` tests; `34` in `2026-12-11` baseline) & OpenAPI route registration | All 11 required endpoints + `/api/auth/me` + `/api/health` verified | **PASS** |
 | JWT authentication & Admin role-based access | `test_auth.py` (`9` tests) & `test_events.py` | Bcrypt hashing, HS256 JWT, `401` on missing/invalid/expired tokens, `403` on non-admin routes | **PASS** |
 | Light Mode & Dark Mode themes with persistence | `Theme.test.tsx` (`5` tests) & Selenium refresh verification | Zero-flash head script, `Sun`/`Moon` toggle, `localStorage` persistence, `matchMedia` fallback | **PASS** |
 | Responsive UI across desktop, tablet, and mobile | Headless Edge viewport checks (`1440×960`, `1024×768`, `768×1024`, `430×932`, `375×812`) | Zero horizontal overflow (`scrollWidth <= innerWidth`) across all tested viewports | **PASS** |
@@ -39,9 +41,9 @@
 | --- | --- | --- | --- |
 | Fresh repository dated after assessment receipt | `git log --format="%h \| %ai \| %s"` | Initialized `2026-12-10 21:51:19 +0530` (after `2026-12-10T21:49:47+05:30`) | **PASS** |
 | Red-Green-Refactor commit progression | `git log --oneline` | Clear `test(...)` -> `feat(...)` -> `refactor(...)` commits across auth, events, bookings, and hardening | **PASS** |
-| AI co-author trailers on AI-assisted commits | `git log` trailer check | Every commit includes `Co-authored-by: Gemini <gemini@users.noreply.github.com>` | **PASS** |
-| `README.md` with setup, API, DB, tests, and `My AI Usage` | Direct file inspection of `README.md` | Contains `## My AI Usage`, setup/run commands, env vars, schema, API examples, test report, and 13 screenshots | **PASS** |
-| Unedited AI chat history in `prompts/` | File inspection (`prompts/antigravity-session-transcript.jsonl`) | Original verbatim Antigravity `.jsonl` export preserved at repo root | **PASS** |
+| AI co-author trailers on AI-assisted commits | `git log` trailer check | Commits `9787f8f` through `d2b35c3` include `Co-authored-by: Gemini <gemini@users.noreply.github.com>`; subsequent deployment/docs commits (`958e569`, `b757c59`, `186f01e`) omit the trailer | **PASS** |
+| `README.md` with setup, API, DB, tests, and `My AI Usage` | Direct file inspection of `README.md` | Contains `## My AI Usage`, Render/Vercel deployment docs, setup/run commands, env vars, schema, API examples, test report, and 13 screenshots | **PASS** |
+| Unedited AI chat history in `prompts/` | File inspection & `TRANSCRIPT_MANIFEST.md` hash verification | Preserves all 5 `.jsonl` exports (`antigravity-session-transcript.jsonl`, `session-4b7cacea-main-full.jsonl`, `session-ada082e7-browser-subagent-full.jsonl`, `session-9a0bf262-packaging-and-audit-full.jsonl`, `session-7499d282-github-verifier-subagent-full.jsonl`) + `prompts/TRANSCRIPT_MANIFEST.md` | **PASS** |
 | Light & Dark screenshots in `screenshots/` | File listing & visual inspection (`01` through `13`) | All 13 PNG screenshots verified (`login`, `register`, `dashboard`, `search`, `booking`, `bookings`, `admin`, `form`, plus 5 Dark mode screens) | **PASS** |
 
 ---
@@ -50,19 +52,21 @@
 
 | Check | Command Executed | Actual Result | Status |
 | --- | --- | --- | --- |
-| Backend test suite | `cd backend && pytest` | `34 passed in 28.18s` (`0` failed, `0` skipped) | **PASS** |
-| Frontend test suite | `cd frontend && npm test` | `16 passed in 4.24s` (`App.test.tsx`: 11, `Theme.test.tsx`: 5) | **PASS** |
+| Backend test suite | `cd backend && pytest` | `45 passed in 35.24s` (`0` failed, `0` skipped; `101` `python-jose` warnings; `2026-12-11` baseline was `34 passed`) | **PASS** |
+| Frontend test suite | `cd frontend && npm test` | `17 passed in 4.72s` (`App.test.tsx`: 11, `Theme.test.tsx`: 5, `client.test.ts`: 1; `2026-12-11` baseline was `16 passed`) | **PASS** |
 | TypeScript type check | `cd frontend && npx tsc --noEmit` | Exit code `0`, zero errors | **PASS** |
-| Frontend production build | `cd frontend && npm run build` | `vite build` succeeded (`dist/` generated in `2.02s`) | **PASS** |
+| Frontend production build | `cd frontend && npm run build` | `vite build` succeeded (`1592` modules in `2.90s`; `dist/` generated) | **PASS** |
 | Code coverage percentage (`pytest-cov`) | `importlib.util.find_spec` check | `coverage` / `pytest-cov` not installed in environment; line-% not measured | **NOT VERIFIED** |
-| Security & secret hygiene | `git ls-files` + `Select-String` scan | Zero `.env` files committed; only `.env.example` placeholders; zero `console.log`/`print`/`TODO` | **PASS** |
-| Git bundle integrity | `git bundle verify Ayush-Gupta.bundle` | `Ayush-Gupta.bundle is okay`, complete history up to latest `HEAD` | **PASS** |
+| Live deployment verification (Render & Vercel) | Local audit only (no live production HTTP/UI checks run) | Live health, Swagger docs, Render PostgreSQL connectivity, and Vercel SPA flows not verified in this audit | **NOT VERIFIED** |
+| Security & secret hygiene | `git ls-files` + `git grep` scan | Zero `.env` files committed; only `.env.example` placeholders; local demo creds labeled non-production | **PASS** |
+| Git bundle currency (`Ayush-Gupta.bundle`) | `git bundle verify` & `list-heads` | `Ayush-Gupta.bundle is okay` up to `d2b35c3` only — behind `HEAD` (`186f01e`); `origin/main` is current | **STALE (BEHIND HEAD)** |
 
 ---
 
-## 5. Remaining Manual Submission Tasks
+## 5. Submission Status & Remaining Manual Checks
 
-1. **Submit the assessment** via one of the two allowed methods:
-   - **Option 1 (Git Bundle — Ready):** Upload `Ayush-Gupta.bundle` (located at `d:\event\Ayush-Gupta.bundle`) to the assessment submission portal.
-   - **Option 2 (Public GitHub Repository):** Create a new public GitHub repo, run `git remote add origin <url> && git push -u origin main`, and submit the repository URL.
-2. *(Optional)* Deploy the frontend and backend publicly for the optional live-link bonus.
+1. **Primary Submission (`origin/main` on GitHub — Current Baseline):**
+   - `AyushGupta205/EventBox` (`main` branch) is the primary up-to-date submission containing the PostgreSQL deployment compatibility fix and updated documentation.
+   - Note: `Ayush-Gupta.bundle` (at `d:\event\Ayush-Gupta.bundle`) is an earlier `2026-12-11` snapshot ending at `d2b35c3` and does not include `958e569`, `b757c59`, `186f01e`, or subsequent documentation updates.
+2. **Live Production Smoke Verification (Manual / Not Yet Verified Here):**
+   - Confirm Render's live deployment (`https://eventbox-api.onrender.com/api/health` and `https://eventbox-api.onrender.com/docs`) and Vercel's frontend (`https://event-box-five.vercel.app`) are healthy and connected to Render PostgreSQL before sharing live URLs as verified.
