@@ -1,6 +1,11 @@
 # EventBox — Event Ticket Booking System
 
-EventBox is a full-stack **Event Ticket Booking System** built using **Test-Driven Development (TDD)** and **SOLID design principles** for the Incubyte TDD Kata assessment. It pairs a **Python FastAPI + file-backed SQLite** REST API with a **React + TypeScript + Tailwind CSS** single-page application.
+EventBox is a full-stack **Event Ticket Booking System** built using **Test-Driven Development (TDD)** and **SOLID design principles** for the Incubyte TDD Kata assessment. It pairs a **Python FastAPI + SQLAlchemy** REST API with a **React + TypeScript + Tailwind CSS** single-page application, using **PostgreSQL on Render** in production and **file-backed SQLite** for local development and automated tests.
+
+- **Production Frontend (Vercel)**: `https://event-box-five.vercel.app`
+- **Production Backend API (Render)**: `https://eventbox-api.onrender.com`
+- **Production Swagger Docs**: `https://eventbox-api.onrender.com/docs`
+- **Local Swagger Docs**: `http://127.0.0.1:8000/docs`
 
 ---
 
@@ -69,8 +74,9 @@ EventBox is a full-stack **Event Ticket Booking System** built using **Test-Driv
 | --- | --- |
 | **Backend API** | Python 3.13, FastAPI `0.115.6`, Uvicorn `0.30.6`, Pydantic `2.9.2`, Pydantic Settings `2.15.0`, `email-validator` `2.3.0` |
 | **Security** | `bcrypt` `5.0.0`, `python-jose` `3.3.0` (HS256 JWT) |
-| **Database** | SQLAlchemy `2.0.36`, file-backed SQLite (`backend/data/events.db`) with `PRAGMA foreign_keys=ON`, `WAL` journal mode, `busy_timeout=5000`, and SQL `CHECK` constraints |
+| **Database** | SQLAlchemy `2.0.36`, `psycopg2-binary` `2.9.10`; **PostgreSQL on Render** in production (`pool_pre_ping=True`, `postgres://` -> `postgresql://` normalization) and **SQLite** locally (`backend/data/events.db`) and in `pytest` (`PRAGMA foreign_keys=ON`, `WAL` journal mode, `busy_timeout=5000`), with SQL `CHECK` constraints |
 | **Frontend** | React `18.3.1`, TypeScript `5.7.2`, Vite `6.x` (`vite` `^6.0.5`), Tailwind CSS `4.0.0` (`@tailwindcss/vite`), Lucide React `^0.468.0` |
+| **Deployment** | **Render** (FastAPI web service + managed PostgreSQL database), **Vercel** (React + Vite SPA) |
 | **Testing** | `pytest` `8.4.2`, `httpx` `0.27.2` (backend); Vitest `2.1.x`, React Testing Library `16.1.0`, `@testing-library/jest-dom` `6.6.3`, `@testing-library/user-event` `14.5.2`, `jsdom` `25.0.1` (frontend) |
 
 ---
@@ -99,14 +105,15 @@ event/
 ├── FINAL_SUBMISSION_CHECKLIST.md
 ├── README.md
 ├── TEST_REPORT.md
+├── render.yaml                        # Render web service blueprint configuration
 ├── backend/
 │   ├── .env.example
 │   ├── pytest.ini
 │   ├── requirements.txt
 │   ├── app/
 │   │   ├── __init__.py
-│   │   ├── config.py                  # Pydantic Settings (EVENT_APP_* env vars)
-│   │   ├── database.py                # File-backed SQLite engine, WAL & FK PRAGMAs
+│   │   ├── config.py                  # Pydantic Settings (EVENT_APP_* env vars & prod validation)
+│   │   ├── database.py                # SQLAlchemy engine (PostgreSQL prod / SQLite local & test)
 │   │   ├── exceptions.py              # DomainError subclasses mapped to HTTP codes
 │   │   ├── main.py                    # FastAPI app factory & lifespan DB init/seed
 │   │   ├── seed.py                    # Idempotent demo accounts & sample events
@@ -136,6 +143,7 @@ event/
 │       ├── conftest.py                # Isolated per-test file-backed SQLite fixtures
 │       ├── test_auth.py
 │       ├── test_bookings.py
+│       ├── test_deployment_config.py  # Prod security, PostgreSQL URL & SQLite config tests
 │       ├── test_edge_cases.py
 │       └── test_events.py
 ├── frontend/
@@ -169,6 +177,7 @@ event/
 │       ├── test/
 │       │   ├── App.test.tsx
 │       │   ├── Theme.test.tsx
+│       │   ├── client.test.ts
 │       │   └── setup.ts
 │       └── utils/format.ts
 ├── prompts/
@@ -181,9 +190,12 @@ event/
 
 ---
 
-## Database Schema
+## Database Schema & Environments
 
-Tables are created on startup via `Base.metadata.create_all(bind=engine)` in `backend/data/events.db` (no external DB server or Alembic setup required). SQLite connections configure `PRAGMA foreign_keys=ON`, `PRAGMA busy_timeout=5000`, and `PRAGMA journal_mode=WAL`.
+EventBox uses SQLAlchemy ORM (`Base.metadata.create_all(bind=engine)` on startup; no external Alembic setup required) with environment-specific database backends:
+
+- **Production (PostgreSQL on Render)**: Configured via `EVENT_APP_DATABASE_URL` using the `psycopg2` driver (`psycopg2-binary==2.9.10`). `normalize_database_url` in `backend/app/database.py` automatically normalizes legacy `postgres://` connection URLs to `postgresql://` for SQLAlchemy 2.x compatibility, and `pool_pre_ping=True` validates pooled connections before use.
+- **Local Development & Automated Tests (SQLite)**: Defaults to file-backed SQLite at `backend/data/events.db` locally (and isolated per-test `tmp_path` SQLite files in `pytest`). SQLite connections configure `PRAGMA foreign_keys=ON`, `PRAGMA busy_timeout=5000`, and `PRAGMA journal_mode=WAL`.
 
 | Table | Columns, Types & Constraints |
 | --- | --- |
@@ -191,7 +203,7 @@ Tables are created on startup via `Base.metadata.create_all(bind=engine)` in `ba
 | `events` | `id` (`INTEGER`, PK, indexed), `event_code` (`VARCHAR(64)`, `UNIQUE`, indexed, not null), `name` (`VARCHAR(200)`, not null), `venue` (`VARCHAR(200)`, not null), `category` (`VARCHAR(64)`, indexed, not null), `date_time` (`UTCDateTime`, indexed, not null), `ticket_price` (`FLOAT`, `CHECK (ticket_price >= 0)`, not null), `seats_available` (`INTEGER`, `CHECK (seats_available >= 0)`, not null), `created_at` (`UTCDateTime`, not null), `updated_at` (`UTCDateTime`, not null) |
 | `bookings` | `id` (`INTEGER`, PK, indexed), `user_id` (`INTEGER`, `FK -> users.id ON DELETE CASCADE`, indexed, not null), `event_id` (`INTEGER`, `FK -> events.id ON DELETE CASCADE`, indexed, not null), `tickets` (`INTEGER`, `CHECK (tickets >= 1)`, not null), `total_price` (`FLOAT`, not null), `booked_at` (`UTCDateTime`, not null), `status` (`VARCHAR(20)`, `CHECK (status IN ('confirmed', 'cancelled'))`, default `'confirmed'`, not null) |
 
-When `EVENT_APP_SEED_DEMO_DATA=true`, `seed_initial_data` idempotently seeds two demo accounts (`admin@example.com` / `Admin123!` and `alex@example.com` / `User123!`) if absent, plus 6 sample upcoming events when the `events` table is empty. To reset the local database, stop Uvicorn and delete `backend/data/events.db*` (`events.db`, `events.db-wal`, `events.db-shm`).
+When `EVENT_APP_SEED_DEMO_DATA=true` (local development), `seed_initial_data` idempotently seeds two demo accounts and 6 sample upcoming events when the `events` table is empty. In production (`EVENT_APP_ENVIRONMENT=production`), `EVENT_APP_SEED_DEMO_DATA` must be `false`; instead, `ensure_admin_from_env` idempotently creates the initial admin user from `EVENT_APP_ADMIN_EMAIL` and `EVENT_APP_ADMIN_PASSWORD` without overwriting an existing admin's rotated password. To reset the local SQLite database, stop Uvicorn and delete `backend/data/events.db*` (`events.db`, `events.db-wal`, `events.db-shm`).
 
 ---
 
@@ -221,7 +233,12 @@ When `EVENT_APP_SEED_DEMO_DATA=true`, `seed_initial_data` idempotently seeds two
 
 ## API Documentation
 
-Interactive Swagger UI is available at `http://127.0.0.1:8000/docs` when the backend server is running. Domain errors return JSON in the form `{"detail": "<message>"}`.
+Interactive Swagger UI is available at:
+
+- **Production Swagger UI (Render)**: `https://eventbox-api.onrender.com/docs`
+- **Local Swagger UI**: `http://127.0.0.1:8000/docs` (when the local backend server is running)
+
+Domain errors return JSON in the form `{"detail": "<message>"}`.
 
 | Method | Endpoint | Access | Success Status | Description |
 | --- | --- | --- | --- | --- |
@@ -254,6 +271,8 @@ Interactive Swagger UI is available at `http://127.0.0.1:8000/docs` when the bac
 ```
 
 ### 2. Login (`POST /api/auth/login`)
+
+> **Note (Local Development Example Credentials Only):** The credentials below are seeded only for local development when `EVENT_APP_SEED_DEMO_DATA=true`. They are **not production credentials** and do not work on the deployed production application.
 
 ```json
 {
@@ -306,13 +325,18 @@ Placeholder templates are provided in [backend/.env.example](./backend/.env.exam
 
 | Variable | Default / Example | Purpose |
 | --- | --- | --- |
-| `EVENT_APP_DATABASE_URL` | `sqlite:///./data/events.db` | SQLAlchemy database connection URL (`backend/app/config.py` defaults to `backend/data/events.db`) |
-| `EVENT_APP_JWT_SECRET` | `dev-only-change-me-in-production-secret-key` (dev fallback); replace in `.env` | HS256 JWT signing secret |
+| `EVENT_APP_ENVIRONMENT` | `development` (local) / `production` (Render) | Runtime mode (`development`, `test`, or `production`); enables strict startup security checks in `production` |
+| `EVENT_APP_DATABASE_URL` | Local: `sqlite:///./data/events.db` (defaults to `backend/data/events.db`); Prod: Render PostgreSQL URL (`postgresql://...`) | SQLAlchemy database connection URL (`postgres://` URLs are normalized to `postgresql://`) |
+| `EVENT_APP_JWT_SECRET` | Dev fallback in local dev; 32+ char random secret in production | HS256 JWT signing secret (must be strong and non-default when `EVENT_APP_ENVIRONMENT=production`) |
 | `EVENT_APP_JWT_ALGORITHM` | `HS256` | JWT signing algorithm |
 | `EVENT_APP_ACCESS_TOKEN_EXPIRE_MINUTES` | `120` | Access token expiration in minutes |
-| `EVENT_APP_CORS_ORIGINS` | `["http://localhost:5173","http://127.0.0.1:5173"]` | Allowed frontend origins |
-| `EVENT_APP_SEED_DEMO_DATA` | `true` | Enables idempotent startup seeding of demo accounts and sample events |
-| `VITE_API_BASE_URL` | `""` (empty) | Optional API origin override; leave empty in local Vite dev to use the `/api` proxy |
+| `EVENT_APP_CORS_ORIGINS` | Local: `["http://localhost:5173","http://127.0.0.1:5173"]`; Prod: `["https://event-box-five.vercel.app"]` | JSON array of allowed frontend origins |
+| `EVENT_APP_CORS_ORIGIN_REGEX` | `""` (empty) or optional regex (e.g., Vercel previews) | Optional regex for matching additional CORS origins |
+| `EVENT_APP_SEED_DEMO_DATA` | `true` (local) / `false` (production) | Enables idempotent startup seeding of demo accounts and sample events; must be `false` in `production` |
+| `EVENT_APP_ADMIN_EMAIL` | Unset locally / set in Render production | Email for idempotent admin bootstrap when `EVENT_APP_ENVIRONMENT=production` |
+| `EVENT_APP_ADMIN_PASSWORD` | Unset locally / set in Render production (8+ chars) | Initial admin password for production bootstrap (must be set with `EVENT_APP_ADMIN_EMAIL`) |
+| `EVENT_APP_ADMIN_NAME` | `EventBox Admin` | Display name for the bootstrapped admin account |
+| `VITE_API_BASE_URL` | `""` (local) / `https://eventbox-api.onrender.com` (Vercel) | Frontend API base URL; leave empty in local Vite dev to use the `/api` proxy |
 
 ---
 
@@ -381,6 +405,43 @@ npm run build
 
 ---
 
+## Deployment Architecture (Render & Vercel)
+
+| Component | Platform / Service | URL / Target |
+| --- | --- | --- |
+| **Production Frontend** | Vercel (React + Vite SPA) | `https://event-box-five.vercel.app` |
+| **Production Backend** | Render (Python FastAPI web service) | `https://eventbox-api.onrender.com` |
+| **Production Swagger UI** | Render FastAPI `/docs` | `https://eventbox-api.onrender.com/docs` |
+| **Production Database** | PostgreSQL on Render | Managed Render PostgreSQL (`psycopg2-binary`) |
+
+### Backend Deployment on Render
+
+1. Create a **PostgreSQL** database on Render and note its internal/external connection URL (`postgresql://...` or `postgres://...`).
+2. Create a Render **Web Service** targeting `main` with root directory `backend` (see [render.yaml](./render.yaml) for the service layout):
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`
+   - **Health Check Path**: `/api/health`
+3. Configure production environment variables in the Render dashboard (never commit real values):
+   - `EVENT_APP_ENVIRONMENT=production`
+   - `EVENT_APP_DATABASE_URL=<your-render-postgresql-url>` (overrides any SQLite fallback)
+   - `EVENT_APP_JWT_SECRET=<strong-random-32+-char-secret>`
+   - `EVENT_APP_SEED_DEMO_DATA=false`
+   - `EVENT_APP_CORS_ORIGINS=["https://event-box-five.vercel.app"]`
+   - `EVENT_APP_CORS_ORIGIN_REGEX=` (leave empty unless allowing preview origins explicitly)
+   - `EVENT_APP_ADMIN_EMAIL=<admin-email>` and `EVENT_APP_ADMIN_PASSWORD=<strong-password>`
+
+### Frontend Deployment on Vercel
+
+1. Import the repository into **Vercel** with root directory `frontend`.
+2. Build settings:
+   - **Framework Preset**: Vite
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+3. Set the Vercel environment variable:
+   - `VITE_API_BASE_URL=https://eventbox-api.onrender.com` (without a trailing slash).
+
+---
+
 ## Running Backend and Frontend Tests
 
 ### Backend Tests (`pytest`)
@@ -408,12 +469,12 @@ npx tsc --noEmit
 
 | Check | Command | Result | Scope Covered |
 | --- | --- | --- | --- |
-| Backend integration & unit suite | `cd backend && pytest` | **34 passed** (`0` failed, `0` skipped, `21.73s` on `2026-12-11`; `100` `python-jose` `utcnow()` deprecation warnings) | `test_auth.py` (9), `test_events.py` (9), `test_bookings.py` (9), `test_edge_cases.py` (7) |
-| Frontend component & theme suite | `cd frontend && npm test` | **16 passed** (`0` failed, `0` skipped, `2.70s` on `2026-12-11`) | `src/test/App.test.tsx` (11), `src/test/Theme.test.tsx` (5) |
+| Backend integration & unit suite | `cd backend && pytest` | **45 passed** (`0` failed, `0` skipped, `35.24s` on `2026-12-12`; `101` `python-jose` `utcnow()` deprecation warnings) | `test_auth.py` (9), `test_events.py` (9), `test_bookings.py` (9), `test_deployment_config.py` (11), `test_edge_cases.py` (7) |
+| Frontend component, client & theme suite | `cd frontend && npm test` | **17 passed** (`0` failed, `0` skipped, `4.72s` on `2026-12-12`) | `src/test/App.test.tsx` (11), `src/test/Theme.test.tsx` (5), `src/test/client.test.ts` (1) |
 | TypeScript type check | `cd frontend && npx tsc --noEmit` | **Passed** (`exit code 0`, zero errors) | All `frontend/src` TypeScript sources |
-| Production bundle | `cd frontend && npm run build` | **Passed** (`1592` modules transformed in `1.59s`) | `tsc -b && vite build` output in `frontend/dist/` |
+| Production bundle | `cd frontend && npm run build` | **Passed** (`1592` modules transformed in `2.90s`) | `tsc -b && vite build` output in `frontend/dist/` |
 
-*(Note: [TEST_REPORT.md](./TEST_REPORT.md) and [FINAL_SUBMISSION_CHECKLIST.md](./FINAL_SUBMISSION_CHECKLIST.md) document the full 50-test breakdown from earlier pre-packaging runs; test counts (`34` backend + `16` frontend) match identically across all runs, with faster execution timings observed in the latest verification run.)*
+*(Note: [TEST_REPORT.md](./TEST_REPORT.md) and [FINAL_SUBMISSION_CHECKLIST.md](./FINAL_SUBMISSION_CHECKLIST.md) document the earlier 50-test breakdown (`34` backend + `16` frontend) prior to adding the `11` deployment configuration tests and `1` frontend API client test.)*
 
 ### Key Edge Cases Verified
 
@@ -481,4 +542,4 @@ npx tsc --noEmit
 - **Replace `python-jose` with `PyJWT`**: Migrating from `python-jose` (`3.3.0`) to an actively maintained JWT library would eliminate the `datetime.utcnow()` deprecation warnings observed during `pytest` runs.
 - **Database Schema Migrations**: Introduce Alembic migrations for versioned schema evolution beyond `Base.metadata.create_all`.
 - **Pagination & Sorting**: Add cursor or offset pagination and sort options to `/api/events`, `/api/events/search`, and `/api/bookings/me` for larger datasets.
-- **Production Hardening**: Add API rate limiting on `/api/auth/*`, refresh-token rotation/revocation, and enforce non-default `EVENT_APP_JWT_SECRET` in production startup checks.
+- **Production Hardening**: Add API rate limiting on `/api/auth/*` and refresh-token rotation/revocation.
