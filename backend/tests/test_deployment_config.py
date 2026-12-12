@@ -3,9 +3,10 @@
 from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
+from sqlalchemy import event
 
 from app.config import DEV_JWT_SECRET, Settings
-from app.database import _ensure_sqlite_directory
+from app.database import _ensure_sqlite_directory, create_db_engine, normalize_database_url
 from app.main import create_app
 from app.models.event import Event
 from app.models.user import User
@@ -271,3 +272,65 @@ def test_ensure_sqlite_directory_strips_query_params(tmp_path: Path):
     target_db = tmp_path / "persisted" / "sub" / "events.db"
     _ensure_sqlite_directory(f"sqlite:///{target_db.as_posix()}?mode=rwc")
     assert target_db.parent.is_dir()
+
+
+def test_postgresql_url_normalization_and_engine_creation(tmp_path: Path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    assert (
+        normalize_database_url("postgres://user:pass@db.internal:5432/eventbox")
+        == "postgresql://user:pass@db.internal:5432/eventbox"
+    )
+    assert (
+        normalize_database_url("  postgresql://user:pass@db.internal:5432/eventbox  ")
+        == "postgresql://user:pass@db.internal:5432/eventbox"
+    )
+
+    for url in (
+        "postgresql://placeholder:placeholder@localhost:5432/eventbox",
+        "postgres://placeholder:placeholder@localhost:5432/eventbox",
+    ):
+        engine = create_db_engine(url)
+        try:
+            assert engine.dialect.name == "postgresql"
+            assert engine.driver == "psycopg2"
+            assert engine.pool._pre_ping is True
+            assert not event.contains(engine, "connect", lambda *_: None)
+            assert not (tmp_path / "data").exists()
+        finally:
+            engine.dispose()
+
+
+def test_sqlite_engine_preserves_connect_args_and_skips_pre_ping(tmp_path: Path):
+    db_file = tmp_path / "local.db"
+    engine = create_db_engine(f"sqlite:///{db_file.as_posix()}")
+    try:
+        assert engine.dialect.name == "sqlite"
+        assert engine.pool._pre_ping is False
+        assert db_file.parent.is_dir()
+    finally:
+        engine.dispose()
+
+
+def test_render_env_variables_map_to_production_settings(monkeypatch):
+    monkeypatch.setenv("EVENT_APP_ENVIRONMENT", "production")
+    monkeypatch.setenv("EVENT_APP_DATABASE_URL", "postgresql://user:pass@host:5432/eventbox")
+    monkeypatch.setenv("EVENT_APP_JWT_SECRET", "s" * 48)
+    monkeypatch.setenv("EVENT_APP_JWT_ALGORITHM", "HS256")
+    monkeypatch.setenv("EVENT_APP_ACCESS_TOKEN_EXPIRE_MINUTES", "120")
+    monkeypatch.setenv("EVENT_APP_SEED_DEMO_DATA", "false")
+    monkeypatch.setenv("EVENT_APP_CORS_ORIGINS", "[]")
+    monkeypatch.setenv("EVENT_APP_CORS_ORIGIN_REGEX", "")
+    monkeypatch.setenv("EVENT_APP_ADMIN_EMAIL", "admin@example.com")
+    monkeypatch.setenv("EVENT_APP_ADMIN_PASSWORD", "StrongAdminPass123!")
+    monkeypatch.setenv("EVENT_APP_ADMIN_NAME", "EventBox Admin")
+
+    settings = Settings(_env_file=None)
+    settings.validate_runtime_security()
+
+    assert settings.environment == "production"
+    assert settings.database_url.startswith("postgresql://")
+    assert settings.seed_demo_data is False
+    assert settings.cors_origins == []
+    assert settings.cors_origin_regex == ""
+    assert settings.admin_name == "EventBox Admin"

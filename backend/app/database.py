@@ -18,17 +18,32 @@ def _ensure_sqlite_directory(database_url: str) -> None:
             Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Normalize legacy postgres:// URLs to SQLAlchemy 2.x postgresql:// format."""
+    cleaned = database_url.strip()
+    if cleaned.startswith("postgres://"):
+        return "postgresql://" + cleaned[len("postgres://"):]
+    return cleaned
+
+
 def create_db_engine(database_url: str) -> Engine:
-    """Create a SQLAlchemy engine configured for SQLite persistence and foreign keys."""
-    _ensure_sqlite_directory(database_url)
+    """Create a SQLAlchemy engine configured for SQLite persistence or PostgreSQL."""
+    normalized_url = normalize_database_url(database_url)
+    is_sqlite = normalized_url.startswith("sqlite")
+    _ensure_sqlite_directory(normalized_url)
     connect_args = (
         {"check_same_thread": False, "timeout": 30}
-        if database_url.startswith("sqlite")
+        if is_sqlite
         else {}
     )
-    engine = create_engine(database_url, connect_args=connect_args, future=True)
+    engine = create_engine(
+        normalized_url,
+        connect_args=connect_args,
+        pool_pre_ping=not is_sqlite,
+        future=True,
+    )
 
-    if database_url.startswith("sqlite"):
+    if is_sqlite:
         @event.listens_for(engine, "connect")
         def _set_sqlite_pragma(dbapi_connection, _connection_record):
             cursor = dbapi_connection.cursor()
